@@ -1,0 +1,1 @@
+(* Type environment - to be implemented *)
