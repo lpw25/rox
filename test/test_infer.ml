@@ -1,8 +1,8 @@
-(** Comprehensive type inference tests using expect tests *)
+(*Comprehensive type inference tests using expect tests *)
 
 open Rox
 
-(** Helper to type-check a program and show inferred types *)
+(*Helper to type-check a program and show inferred types *)
 let type_check_and_show str =
   try
     let lexbuf = Lexing.from_string str in
@@ -20,9 +20,9 @@ let type_check_and_show str =
     Printf.printf "Lexer error: %s\n" msg
 ;;
 
-(** Test literals *)
+(*Test literals *)
 let%expect_test "integer literal" =
-  type_check_and_show "42";
+  type_check_and_show "val _ = 42";
   [%expect
     {|
     Type-checking succeeded
@@ -30,12 +30,12 @@ let%expect_test "integer literal" =
 ;;
 
 let%expect_test "boolean literals" =
-  type_check_and_show "true";
+  type_check_and_show "val _ = true";
   [%expect
     {|
     Type-checking succeeded
     _ : bool |}];
-  type_check_and_show "false";
+  type_check_and_show "val _ = false";
   [%expect
     {|
     Type-checking succeeded
@@ -43,32 +43,32 @@ let%expect_test "boolean literals" =
 ;;
 
 let%expect_test "unit literal" =
-  type_check_and_show "()";
+  type_check_and_show "val _ = ()";
   [%expect
     {|
     Type-checking succeeded
     _ : unit |}]
 ;;
 
-(** Test simple functions *)
+(*Test simple functions *)
 let%expect_test "identity function" =
-  type_check_and_show "let id = fun x -> x";
+  type_check_and_show "val id = fun x -> x";
   [%expect
     {|
     Type-checking succeeded
     id : 'a -> 'a |}]
 ;;
-(* CR: We should include syntactic sugar for function definitions. You should be able to write:
 
-     let id x = x
-
-   and have it mean the same as:
-
-     let id = fun x -> x
-*)
+let%expect_test "identity function with sugar" =
+  type_check_and_show "val id x = x";
+  [%expect
+    {|
+    Type-checking succeeded
+    id : 'a -> 'a |}]
+;;
 
 let%expect_test "const function" =
-  type_check_and_show "let const = fun x -> fun y -> x";
+  type_check_and_show "val const = fun x -> fun y -> x";
   [%expect
     {|
     Type-checking succeeded
@@ -76,20 +76,20 @@ let%expect_test "const function" =
 ;;
 
 let%expect_test "compose function" =
-  type_check_and_show "let compose = fun f -> fun g -> fun x -> f (g x)";
+  type_check_and_show "val compose = fun f -> fun g -> fun x -> f (g x)";
   [%expect
     {|
     Type-checking succeeded
     compose : ('a -> 'b) -> ('c -> 'a) -> 'c -> 'b |}]
 ;;
 
-(** Test let-polymorphism *)
+(*Test let-polymorphism *)
 let%expect_test "polymorphic identity applied to different types" =
   type_check_and_show
     {|
-let id = fun x -> x
-let a = id 42
-let b = id true
+val id = fun x -> x
+val a = id 42
+val b = id true
 |};
   [%expect
     {|
@@ -102,14 +102,13 @@ let b = id true
 let%expect_test "polymorphic function used polymorphically" =
   type_check_and_show
     {|
-let apply_twice = fun f -> fun x -> f (f x)
-let inc = fun x -> x + 1
-let not_fn = fun b -> if b then false else true
-let a = apply_twice inc 0
-let b = apply_twice not_fn true
+val apply_twice = fun f -> fun x -> f (f x)
+val inc = fun x -> x + 1
+val not_fn = fun b -> if b then false else true end
+val a = apply_twice inc 0
+val b = apply_twice not_fn true
 |};
-  [%expect
-    {|
+  [%expect {|
     Type-checking succeeded
     apply_twice : ('a -> 'a) -> 'a -> 'a
     inc : int -> int
@@ -118,9 +117,9 @@ let b = apply_twice not_fn true
     b : bool |}]
 ;;
 
-(** Test tuples *)
+(*Test tuples *)
 let%expect_test "pair" =
-  type_check_and_show "let pair = (1, true)";
+  type_check_and_show "val pair = (1, true)";
   [%expect
     {|
     Type-checking succeeded
@@ -128,7 +127,7 @@ let%expect_test "pair" =
 ;;
 
 let%expect_test "triple" =
-  type_check_and_show "let triple = (1, true, ())";
+  type_check_and_show "val triple = (1, true, ())";
   [%expect
     {|
     Type-checking succeeded
@@ -136,7 +135,7 @@ let%expect_test "triple" =
 ;;
 
 let%expect_test "polymorphic pair" =
-  type_check_and_show "let mkpair = fun x -> fun y -> (x, y)";
+  type_check_and_show "val mkpair = fun x -> fun y -> (x, y)";
   [%expect
     {|
     Type-checking succeeded
@@ -146,17 +145,16 @@ let%expect_test "polymorphic pair" =
 let%expect_test "fst and snd" =
   type_check_and_show
     {|
-let fst = fun p -> match p with | (x, y) -> x
-let snd = fun p -> match p with | (x, y) -> y
+val fst = fun p -> match p with | (x, y) -> x end
+val snd = fun p -> match p with | (x, y) -> y end
 |};
-  [%expect
-    {|
+  [%expect {|
     Type-checking succeeded
     fst : 'a * 'b -> 'a
     snd : 'a * 'b -> 'b |}]
 ;;
 
-(** Test option type *)
+(*Test option type *)
 let%expect_test "option type definition" =
   type_check_and_show "type 'a option = None | Some of 'a";
   [%expect
@@ -170,8 +168,8 @@ let%expect_test "option constructors" =
   type_check_and_show
     {|
 type 'a option = None | Some of 'a
-let x = None
-let y = Some 42
+val x = None
+val y = Some 42
 |};
   [%expect
     {|
@@ -186,20 +184,20 @@ let%expect_test "map_option" =
   type_check_and_show
     {|
 type 'a option = None | Some of 'a
-let map_option = fun f -> fun opt ->
+val map_option = fun f -> fun opt ->
   match opt with
   | None -> None
   | Some x -> Some (f x)
+  end
 |};
-  [%expect
-    {|
+  [%expect {|
     Type-checking succeeded
     None : 'a option
     Some : 'a -> 'a option
     map_option : ('a -> 'b) -> 'a option -> 'b option |}]
 ;;
 
-(** Test list type *)
+(*Test list type *)
 let%expect_test "list type definition" =
   type_check_and_show "type 'a list = Nil | Cons of 'a * 'a list";
   [%expect
@@ -213,7 +211,7 @@ let%expect_test "list construction" =
   type_check_and_show
     {|
 type 'a list = Nil | Cons of 'a * 'a list
-let lst = Cons (1, Cons (2, Cons (3, Nil)))
+val lst = Cons (1, Cons (2, Cons (3, Nil)))
 |};
   [%expect
     {|
@@ -227,13 +225,13 @@ let%expect_test "map function" =
   type_check_and_show
     {|
 type 'a list = Nil | Cons of 'a * 'a list
-let rec map = fun f -> fun lst ->
+val rec map = fun f -> fun lst ->
   match lst with
   | Nil -> Nil
   | Cons (x, xs) -> Cons (f x, map f xs)
+  end
 |};
-  [%expect
-    {|
+  [%expect {|
     Type-checking succeeded
     Nil : 'a list
     Cons : 'a * 'a list -> 'a list
@@ -244,13 +242,13 @@ let%expect_test "length function" =
   type_check_and_show
     {|
 type 'a list = Nil | Cons of 'a * 'a list
-let rec length = fun lst ->
+val rec length = fun lst ->
   match lst with
   | Nil -> 0
   | Cons (_, xs) -> 1 + length xs
+  end
 |};
-  [%expect
-    {|
+  [%expect {|
     Type-checking succeeded
     Nil : 'a list
     Cons : 'a * 'a list -> 'a list
@@ -261,28 +259,27 @@ let%expect_test "fold_left function" =
   type_check_and_show
     {|
 type 'a list = Nil | Cons of 'a * 'a list
-let rec fold_left = fun f -> fun acc -> fun lst ->
+val rec fold_left = fun f -> fun acc -> fun lst ->
   match lst with
   | Nil -> acc
   | Cons (x, xs) -> fold_left f (f acc x) xs
+  end
 |};
-  [%expect
-    {|
+  [%expect {|
     Type-checking succeeded
     Nil : 'a list
     Cons : 'a * 'a list -> 'a list
     fold_left : ('a -> 'b -> 'a) -> 'a -> 'b list -> 'a |}]
 ;;
 
-(** Test recursive functions *)
+(*Test recursive functions *)
 let%expect_test "factorial" =
   type_check_and_show
     {|
-let rec factorial = fun n ->
-  if n = 0 then 1 else n * factorial (n - 1)
+val rec factorial = fun n ->
+  if n = 0 then 1 else n * factorial (n - 1) end
 |};
-  [%expect
-    {|
+  [%expect {|
     Type-checking succeeded
     factorial : int -> int |}]
 ;;
@@ -290,20 +287,19 @@ let rec factorial = fun n ->
 let%expect_test "fibonacci" =
   type_check_and_show
     {|
-let rec fib = fun n ->
+val rec fib = fun n ->
   if n = 0 then 0
   else if n = 1 then 1
-  else fib (n - 1) + fib (n - 2)
+  else fib (n - 1) + fib (n - 2) end end
 |};
-  [%expect
-    {|
+  [%expect {|
     Type-checking succeeded
     fib : int -> int |}]
 ;;
 
-(** Test binary operators *)
+(*Test binary operators *)
 let%expect_test "arithmetic operators" =
-  type_check_and_show "let add = fun x -> fun y -> x + y";
+  type_check_and_show "val add = fun x -> fun y -> x + y";
   [%expect
     {|
     Type-checking succeeded
@@ -311,51 +307,47 @@ let%expect_test "arithmetic operators" =
 ;;
 
 let%expect_test "comparison operators" =
-  type_check_and_show "let eq = fun x -> fun y -> x = y";
+  type_check_and_show "val eq = fun x -> fun y -> x = y";
   [%expect
     {|
     Type-checking succeeded
-    eq : 'a -> 'a -> bool |}]
+    eq : int -> int -> bool |}]
 ;;
-(* CR: We should not have a polymorphic comparison operator. Let's
-   just provide an integer comparison operator. *)
 
 let%expect_test "logical operators" =
-  type_check_and_show "let and_fn = fun x -> fun y -> x && y";
+  type_check_and_show "val and_fn = fun x -> fun y -> x && y";
   [%expect
     {|
     Type-checking succeeded
     and_fn : bool -> bool -> bool |}]
 ;;
 
-(** Test conditionals *)
+(*Test conditionals *)
 let%expect_test "simple if" =
-  type_check_and_show "let abs = fun x -> if x < 0 then -x else x";
-  [%expect
-    {|
+  type_check_and_show "val abs = fun x -> if x < 0 then -x else x end";
+  [%expect {|
     Type-checking succeeded
     abs : int -> int |}]
 ;;
 
 let%expect_test "polymorphic conditional" =
-  type_check_and_show "let choose = fun b -> fun x -> fun y -> if b then x else y";
-  [%expect
-    {|
+  type_check_and_show "val choose = fun b -> fun x -> fun y -> if b then x else y end";
+  [%expect {|
     Type-checking succeeded
     choose : bool -> 'a -> 'a -> 'a |}]
 ;;
 
-(** Test pattern matching *)
+(*Test pattern matching *)
 let%expect_test "match on literal" =
   type_check_and_show
     {|
-let is_zero = fun n ->
+val is_zero = fun n ->
   match n with
   | 0 -> true
   | _ -> false
+  end
 |};
-  [%expect
-    {|
+  [%expect {|
     Type-checking succeeded
     is_zero : int -> bool |}]
 ;;
@@ -363,95 +355,83 @@ let is_zero = fun n ->
 let%expect_test "match on tuple" =
   type_check_and_show
     {|
-let swap = fun p ->
+val swap = fun p ->
   match p with
   | (x, y) -> (y, x)
+  end
 |};
-  [%expect
-    {|
+  [%expect {|
     Type-checking succeeded
     swap : 'a * 'b -> 'b * 'a |}]
 ;;
 
-(** Test complex scenarios *)
+(*Test complex scenarios *)
 let%expect_test "church numerals (partial)" =
   type_check_and_show
     {|
-let zero = fun f -> fun x -> x
-let succ = fun n -> fun f -> fun x -> f (n f x)
+val zero = fun f -> fun x -> x
+val succ = fun n -> fun f -> fun x -> f (n f x)
 |};
   [%expect
     {|
     Type-checking succeeded
     zero : 'a -> 'b -> 'b
-    succ : (('a -> 'b) -> 'a -> 'b) -> ('a -> 'b) -> 'a -> 'b |}]
+    succ : (('a -> 'b) -> 'c -> 'a) -> ('a -> 'b) -> 'c -> 'b |}]
 ;;
 
 let%expect_test "tree type" =
   type_check_and_show
     {|
 type 'a tree = Leaf | Node of 'a * 'a tree * 'a tree
-let rec sum_tree = fun t ->
+val rec sum_tree = fun t ->
   match t with
   | Leaf -> 0
   | Node (x, left, right) -> x + sum_tree left + sum_tree right
+  end
 |};
-  [%expect
-    {|
+  [%expect {|
     Type-checking succeeded
     Leaf : 'a tree
     Node : 'a * 'a tree * 'a tree -> 'a tree
     sum_tree : int tree -> int |}]
 ;;
 
-(** Test type errors *)
+(*Test type errors *)
 let%expect_test "type error: applying non-function" =
-  type_check_and_show "let x = 42 in x x";
-  [%expect
-    {|
-    Type error at line 1, col ...: Cannot apply non-function type int |}]
+  type_check_and_show "val _ = let x = 42 in x x";
+  [%expect {| Type error at line 1, col 22: Cannot apply non-function type int |}]
 ;;
 
 let%expect_test "type error: if branches have different types" =
-  type_check_and_show "if true then 1 else false";
-  [%expect
-    {|
-    Type error at line 1, col ...: If branches have different types: int and bool |}]
+  type_check_and_show "val _ = if true then 1 else false end";
+  [%expect {| Type error at line 1, col 8: If branches have different types: int and bool |}]
 ;;
 
 let%expect_test "type error: operator type mismatch" =
-  type_check_and_show "1 + true";
-  [%expect
-    {|
-    Type error at line 1, col ...: Type mismatch: expected int but got bool |}]
+  type_check_and_show "val _ = 1 + true";
+  [%expect {| Type error at line 1, col 8: Type mismatch: Cannot unify int with bool |}]
 ;;
 
 let%expect_test "type error: infinite type" =
-  type_check_and_show "let omega = fun x -> x x";
-  [%expect
-    {|
-    Type error at line 1, col ...: Occurs check failed (infinite type) |}]
+  type_check_and_show "val omega = fun x -> x x";
+  [%expect {| Type error at line 1, col 21: Occurs check failed (infinite type) |}]
 ;;
 
 let%expect_test "type error: undefined variable" =
-  type_check_and_show "foo";
-  [%expect
-    {|
-    Type error at line 1, col ...: Undefined variable: foo |}]
+  type_check_and_show "val _ = foo";
+  [%expect {| Type error at line 1, col 8: Undefined variable: foo |}]
 ;;
 
 let%expect_test "type error: constructor not defined" =
-  type_check_and_show "Some 42";
-  [%expect
-    {|
-    Type error at line 1, col ...: Undefined constructor: Some |}]
+  type_check_and_show "val _ = Some 42";
+  [%expect {| Type error at line 1, col 8: Undefined constructor: Some |}]
 ;;
 
 let%expect_test "type error: wrong constructor arity" =
   type_check_and_show
     {|
 type 'a option = None | Some of 'a
-let x = Some (1, 2)
+val x = Some (1, 2)
 |};
   (* This should succeed - Some takes one argument which is a tuple *)
   [%expect
@@ -465,66 +445,63 @@ let x = Some (1, 2)
 let%expect_test "type error: pattern type mismatch" =
   type_check_and_show
     {|
-let x = match 42 with
+val x = match 42 with
   | true -> 1
   | false -> 0
+  end
 |};
-  [%expect
-    {|
-    Type error at line ..., col ...: Pattern type bool doesn't match scrutinee type int |}]
+  [%expect {| Type error at line 3, col 4: Pattern type bool doesn't match scrutinee type int |}]
 ;;
 
-(** Test value restriction *)
+(*Test value restriction *)
 let%expect_test "value restriction: function application is not a value" =
   type_check_and_show
     {|
-let id = fun x -> x
-let app = id id
-let x = app 42
-let y = app true
+val id = fun x -> x
+val app = id id
+val x = app 42
+val y = app true
 |};
   (* app should be monomorphic because id id is not a syntactic value *)
-  [%expect
-    {|
-    Type error at line ..., col ...: Type mismatch when generalizing non-value |}]
+  [%expect {| Type error at line 5, col 8: Type mismatch: Type mismatch |}]
 ;;
 
 let%expect_test "value restriction: syntactic values can be polymorphic" =
   type_check_and_show
     {|
-let id = fun x -> x
-let pair = (id, id)
-let x = match pair with | (f, g) -> (f 42, g true)
+val id = fun x -> x
+val pair = (id, id)
+val x = match pair with | (f, g) -> (f 42, g true) end
 |};
-  [%expect
-    {|
+  [%expect {|
     Type-checking succeeded
     id : 'a -> 'a
     pair : ('a -> 'a) * ('b -> 'b)
     x : int * bool |}]
 ;;
 
-(** Test examples from docs *)
+(*Test examples from docs *)
 let%expect_test "complete example: option utilities" =
   type_check_and_show
     {|
 type 'a option = None | Some of 'a
 
-let map_option = fun f -> fun opt ->
+val map_option = fun f -> fun opt ->
   match opt with
   | None -> None
   | Some x -> Some (f x)
+  end
 
-let get_or_else = fun default -> fun opt ->
+val get_or_else = fun default -> fun opt ->
   match opt with
   | None -> default
   | Some x -> x
+  end
 
-let x = map_option (fun n -> n + 1) (Some 41)
-let y = get_or_else 0 None
+val x = map_option (fun n -> n + 1) (Some 41)
+val y = get_or_else 0 None
 |};
-  [%expect
-    {|
+  [%expect {|
     Type-checking succeeded
     None : 'a option
     Some : 'a -> 'a option
@@ -539,25 +516,27 @@ let%expect_test "complete example: list utilities" =
     {|
 type 'a list = Nil | Cons of 'a * 'a list
 
-let rec map = fun f -> fun lst ->
+val rec map = fun f -> fun lst ->
   match lst with
   | Nil -> Nil
   | Cons (x, xs) -> Cons (f x, map f xs)
+  end
 
-let rec filter = fun pred -> fun lst ->
+val rec filter = fun pred -> fun lst ->
   match lst with
   | Nil -> Nil
   | Cons (x, xs) ->
       if pred x then Cons (x, filter pred xs)
-      else filter pred xs
+      else filter pred xs end
+  end
 
-let rec append = fun lst1 -> fun lst2 ->
+val rec append = fun lst1 -> fun lst2 ->
   match lst1 with
   | Nil -> lst2
   | Cons (x, xs) -> Cons (x, append xs lst2)
+  end
 |};
-  [%expect
-    {|
+  [%expect {|
     Type-checking succeeded
     Nil : 'a list
     Cons : 'a * 'a list -> 'a list
@@ -571,21 +550,22 @@ let%expect_test "complete example: result type" =
     {|
 type ('a, 'b) result = Ok of 'a | Error of 'b
 
-let map_result = fun f -> fun res ->
+val map_result = fun f -> fun res ->
   match res with
   | Error e -> Error e
   | Ok x -> Ok (f x)
+  end
 
-let bind_result = fun f -> fun res ->
+val bind_result = fun f -> fun res ->
   match res with
   | Error e -> Error e
   | Ok x -> f x
+  end
 |};
-  [%expect
-    {|
+  [%expect {|
     Type-checking succeeded
     Ok : 'a -> ('a, 'b) result
-    Error : 'b -> ('a, 'b) result
+    Error : 'a -> ('b, 'a) result
     map_result : ('a -> 'b) -> ('a, 'c) result -> ('b, 'c) result
     bind_result : ('a -> ('b, 'c) result) -> ('a, 'c) result -> ('b, 'c) result |}]
 ;;

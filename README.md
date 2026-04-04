@@ -87,6 +87,12 @@ This project follows a test-driven development workflow:
 2. **Write tests** - Comprehensive test coverage before implementation
 3. **Implement** - Build features to pass the tests
 
+### Documentation
+
+- **[Claude.md](Claude.md)** - Guide for Claude to continue development
+- **[Project.md](Project.md)** - Project architecture and design decisions
+- **[docs/syntax.md](docs/syntax.md)** - Complete language specification
+
 ### Project Structure
 
 ```

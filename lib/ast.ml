@@ -1,3 +1,5 @@
+(* CR: This file needs an mli file. Never make an ml file without an mli file. *)
+
 (** Abstract Syntax Tree for the Rox language *)
 
 (** Source location information for error reporting *)
@@ -36,6 +38,7 @@ type type_expr =
   | Tuple of type_expr list (** Tuple type: t1 * t2 * ... *)
   | App of type_expr list * string (** Type application: 'a list, ('a, 'b) result *)
 [@@deriving sexp, compare]
+(* CR: Let's merge the [App] case into the [Con] case because only constructors can be applied. *)
 
 (** Literal values *)
 type literal =
@@ -50,15 +53,17 @@ type binop =
   | Sub (** - *)
   | Mul (** * *)
   | Div (** / *)
-  | Eq (** = *)
-  | Neq (** <> *)
-  | Lt (** < *)
-  | Le (** <= *)
-  | Gt (** > *)
-  | Ge (** >= *)
+  | Int_eq (** = (integer equality) *)
+  | Int_neq (** <> (integer inequality) *)
+  | Int_lt (** < *)
+  | Int_le (** <= *)
+  | Int_gt (** > *)
+  | Int_ge (** >= *)
   | And (** && *)
   | Or (** || *)
 [@@deriving sexp, compare]
+(* CR: Rather than a separate type for these binops let's just treat
+   them as ordinary identifiers in the AST *)
 
 (** String representation of binary operators *)
 let string_of_binop = function
@@ -66,12 +71,12 @@ let string_of_binop = function
   | Sub -> "-"
   | Mul -> "*"
   | Div -> "/"
-  | Eq -> "="
-  | Neq -> "<>"
-  | Lt -> "<"
-  | Le -> "<="
-  | Gt -> ">"
-  | Ge -> ">="
+  | Int_eq -> "="
+  | Int_neq -> "<>"
+  | Int_lt -> "<"
+  | Int_le -> "<="
+  | Int_gt -> ">"
+  | Int_ge -> ">="
   | And -> "&&"
   | Or -> "||"
 ;;
@@ -79,7 +84,7 @@ let string_of_binop = function
 (** Patterns for pattern matching and let bindings *)
 type pattern =
   | Var of string (** Variable binding: x *)
-  | Wild (** Wildcard: _ *)
+  | Wild (** Wildcard: _ *) (* CR: Please rename to [Any] as that is what I am used to. *)
   | Lit of literal (** Literal pattern: 42, true *)
   | Con of string * pattern located option
       (** Constructor pattern: Some p, None *)
@@ -94,8 +99,13 @@ type expr =
   | Fun of pattern located * expr located (** Lambda: fun p -> e *)
   | Let of pattern located * expr located * expr located
       (** Let binding: let p = e1 in e2 *)
+      (* CR: Let bindings should also support having parameters to give
+         a more convenient syntax for defining local functions. *)
   | Let_rec of string * expr located * expr located
       (** Recursive let: let rec f = e1 in e2 *)
+      (* CR: Recursive let bindings should also support having
+         parameters to give a more convenient syntax for defining local
+         recursive functions. *)
   | Tuple of expr located list (** Tuple: (e1, e2, ...) *)
   | Con of string * expr located option (** Constructor: Some e, None *)
   | If of expr located * expr located * expr located
@@ -104,6 +114,8 @@ type expr =
       (** Pattern match: match e with p1 -> e1 | p2 -> e2 *)
   | Binop of binop * expr located * expr located (** Binary operation: e1 + e2 *)
 [@@deriving sexp, compare]
+(* CR: Let's also support type annotations on expressions and patterns. Don't forget to
+   put tests for them in the testsuite. *)
 
 (** Type constructor declaration *)
 type constructor_decl =
@@ -123,9 +135,11 @@ type type_decl =
 (** Top-level declarations *)
 type declaration =
   | Type of type_decl located (** Type definition *)
-  | Let of pattern located * expr located (** Value binding *)
-  | Let_rec of string * expr located (** Recursive value binding *)
-  | Expr of expr located (** Expression to type-check *)
+  | Val of pattern located * expr located (** Value binding: val p = e *)
+  | Val_fun of string * pattern located list * expr located
+      (** Function binding: val f x y = e *)
+  | Val_rec of string * pattern located list * expr located
+      (** Recursive function: val rec f x y = e *)
 [@@deriving sexp, compare]
 
 (** A program is a list of declarations *)

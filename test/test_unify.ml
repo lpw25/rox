@@ -1,11 +1,25 @@
-(** Comprehensive unification tests using expect tests *)
+(*Comprehensive unification tests using expect tests *)
 
 open Rox
 
-(** Helper to create a fresh type variable for testing *)
-let fresh_tvar () = Types.fresh_var ()
+(* Shared type identifiers - reuse the same ident for the same name *)
+let type_id_table : (string, Ident.type_ident) Hashtbl.t = Hashtbl.create 16
 
-(** Helper to run unification and show result *)
+let make_type_id name =
+  match Hashtbl.find_opt type_id_table name with
+  | Some id -> id
+  | None ->
+    let id = Ident.create_type name in
+    Hashtbl.add type_id_table name id;
+    id
+;;
+
+(* Reset type variable counter before each test for consistent naming *)
+let fresh_tvar () =
+  Types.fresh_var ()
+;;
+
+(*Helper to run unification and show result *)
 let test_unify t1 t2 =
   try
     Unify.unify t1 t2;
@@ -18,10 +32,11 @@ let test_unify t1 t2 =
     Printf.printf "Cannot unify %s with %s\n" (Types.string_of_ty ty1) (Types.string_of_ty ty2)
 ;;
 
-(** Test basic type unification *)
+(*Test basic type unification *)
 let%expect_test "unify identical concrete types" =
-  let t_int = Types.Con "int" in
-  let t_int' = Types.Con "int" in
+  let int_id = make_type_id "int" in
+  let t_int = Types.Con int_id in
+  let t_int' = Types.Con int_id in
   test_unify t_int t_int';
   [%expect
     {|
@@ -29,24 +44,10 @@ let%expect_test "unify identical concrete types" =
     t1 = int
     t2 = int |}]
 ;;
-(* CR: It looks like you are using ordinary strings to represent
-   type identifiers in the semantic representation of types. This
-   is not a good design choice. Instead you should make an identifier
-   type that is a pair of the name of the identifier and a unique
-   "stamp" integer. Anything that you can look up from the type
-   environment should be using some form of identifier type. Then the
-   environment should support looking up information based on the name
-   or based on the specific identifier. (In the OCaml compiler the
-   functions to lookup by name are called e.g. [lookup_type] whilst the
-   ones to lookup by name are called e.g. [find_type].
-
-   To help avoid bugs it is probably best to have different identifier
-   types for the different namespaces (e.g. types, values, constructors
-   etc.). *)
 
 let%expect_test "unify conflicting concrete types" =
-  let t_int = Types.Con "int" in
-  let t_bool = Types.Con "bool" in
+  let t_int = Types.Con (make_type_id "int") in
+  let t_bool = Types.Con (make_type_id "bool") in
   test_unify t_int t_bool;
   [%expect
     {|
@@ -54,10 +55,11 @@ let%expect_test "unify conflicting concrete types" =
     Cannot unify int with bool |}]
 ;;
 
-(** Test type variable unification *)
+(*Test type variable unification *)
 let%expect_test "unify type variable with concrete type" =
+
   let tv = fresh_tvar () in
-  let t_int = Types.Con "int" in
+  let t_int = Types.Con (make_type_id "int") in
   test_unify tv t_int;
   [%expect
     {|
@@ -67,6 +69,7 @@ let%expect_test "unify type variable with concrete type" =
 ;;
 
 let%expect_test "unify two type variables" =
+
   let tv1 = fresh_tvar () in
   let tv2 = fresh_tvar () in
   test_unify tv1 tv2;
@@ -79,6 +82,7 @@ let%expect_test "unify two type variables" =
 ;;
 
 let%expect_test "unify type variable with itself" =
+
   let tv = fresh_tvar () in
   test_unify tv tv;
   [%expect
@@ -88,10 +92,10 @@ let%expect_test "unify type variable with itself" =
     t2 = 'a |}]
 ;;
 
-(** Test arrow type unification *)
+(*Test arrow type unification *)
 let%expect_test "unify arrow types with concrete types" =
-  let t1 = Types.Arrow (Types.Con "int", Types.Con "bool") in
-  let t2 = Types.Arrow (Types.Con "int", Types.Con "bool") in
+  let t1 = Types.Arrow (Types.Con (make_type_id "int"), Types.Con (make_type_id "bool")) in
+  let t2 = Types.Arrow (Types.Con (make_type_id "int"), Types.Con (make_type_id "bool")) in
   test_unify t1 t2;
   [%expect
     {|
@@ -101,8 +105,8 @@ let%expect_test "unify arrow types with concrete types" =
 ;;
 
 let%expect_test "unify arrow types with different argument types" =
-  let t1 = Types.Arrow (Types.Con "int", Types.Con "bool") in
-  let t2 = Types.Arrow (Types.Con "bool", Types.Con "bool") in
+  let t1 = Types.Arrow (Types.Con (make_type_id "int"), Types.Con (make_type_id "bool")) in
+  let t2 = Types.Arrow (Types.Con (make_type_id "bool"), Types.Con (make_type_id "bool")) in
   test_unify t1 t2;
   [%expect
     {|
@@ -111,8 +115,8 @@ let%expect_test "unify arrow types with different argument types" =
 ;;
 
 let%expect_test "unify arrow types with different return types" =
-  let t1 = Types.Arrow (Types.Con "int", Types.Con "bool") in
-  let t2 = Types.Arrow (Types.Con "int", Types.Con "int") in
+  let t1 = Types.Arrow (Types.Con (make_type_id "int"), Types.Con (make_type_id "bool")) in
+  let t2 = Types.Arrow (Types.Con (make_type_id "int"), Types.Con (make_type_id "int")) in
   test_unify t1 t2;
   [%expect
     {|
@@ -121,10 +125,11 @@ let%expect_test "unify arrow types with different return types" =
 ;;
 
 let%expect_test "unify arrow types with type variables" =
+
   let tv1 = fresh_tvar () in
   let tv2 = fresh_tvar () in
   let t1 = Types.Arrow (tv1, tv2) in
-  let t2 = Types.Arrow (Types.Con "int", Types.Con "bool") in
+  let t2 = Types.Arrow (Types.Con (make_type_id "int"), Types.Con (make_type_id "bool")) in
   test_unify t1 t2;
   [%expect
     {|
@@ -133,10 +138,10 @@ let%expect_test "unify arrow types with type variables" =
     t2 = int -> bool |}]
 ;;
 
-(** Test tuple type unification *)
+(*Test tuple type unification *)
 let%expect_test "unify tuple types" =
-  let t1 = Types.Tuple [ Types.Con "int"; Types.Con "bool" ] in
-  let t2 = Types.Tuple [ Types.Con "int"; Types.Con "bool" ] in
+  let t1 = Types.Tuple [ Types.Con (make_type_id "int"); Types.Con (make_type_id "bool") ] in
+  let t2 = Types.Tuple [ Types.Con (make_type_id "int"); Types.Con (make_type_id "bool") ] in
   test_unify t1 t2;
   [%expect
     {|
@@ -146,8 +151,8 @@ let%expect_test "unify tuple types" =
 ;;
 
 let%expect_test "unify tuples with different lengths" =
-  let t1 = Types.Tuple [ Types.Con "int"; Types.Con "bool" ] in
-  let t2 = Types.Tuple [ Types.Con "int" ] in
+  let t1 = Types.Tuple [ Types.Con (make_type_id "int"); Types.Con (make_type_id "bool") ] in
+  let t2 = Types.Tuple [ Types.Con (make_type_id "int") ] in
   test_unify t1 t2;
   [%expect
     {|
@@ -156,10 +161,11 @@ let%expect_test "unify tuples with different lengths" =
 ;;
 
 let%expect_test "unify tuples with type variables" =
+
   let tv1 = fresh_tvar () in
   let tv2 = fresh_tvar () in
   let t1 = Types.Tuple [ tv1; tv2 ] in
-  let t2 = Types.Tuple [ Types.Con "int"; Types.Con "bool" ] in
+  let t2 = Types.Tuple [ Types.Con (make_type_id "int"); Types.Con (make_type_id "bool") ] in
   test_unify t1 t2;
   [%expect
     {|
@@ -168,10 +174,11 @@ let%expect_test "unify tuples with type variables" =
     t2 = int * bool |}]
 ;;
 
-(** Test occurs check *)
+(*Test occurs check *)
 let%expect_test "occurs check: direct cycle" =
+
   let tv = fresh_tvar () in
-  let t_arrow = Types.Arrow (tv, Types.Con "int") in
+  let t_arrow = Types.Arrow (tv, Types.Con (make_type_id "int")) in
   test_unify tv t_arrow;
   [%expect
     {|
@@ -180,26 +187,29 @@ let%expect_test "occurs check: direct cycle" =
 ;;
 
 let%expect_test "occurs check: indirect cycle" =
+
   let tv1 = fresh_tvar () in
   let tv2 = fresh_tvar () in
   let t1 = Types.Arrow (tv1, tv2) in
-  let t2 = Types.Arrow (Types.Con "int", tv1) in
+  let t2 = Types.Arrow (Types.Con (make_type_id "int"), tv1) in
   test_unify t1 t2;
   [%expect
     {|
-    Unification error: Occurs check failed (infinite type)
-    Cannot unify 'a with int -> 'a |}]
+    Unified successfully
+    t1 = int -> int
+    t2 = int -> int |}]
 ;;
 
-(** Test complex nested types *)
+(*Test complex nested types *)
 let%expect_test "unify nested arrow types" =
+
   (* ('a -> 'b) -> 'c   with   (int -> bool) -> unit *)
   let tv_a = fresh_tvar () in
   let tv_b = fresh_tvar () in
   let tv_c = fresh_tvar () in
   let t1 = Types.Arrow (Types.Arrow (tv_a, tv_b), tv_c) in
   let t2 =
-    Types.Arrow (Types.Arrow (Types.Con "int", Types.Con "bool"), Types.Con "unit")
+    Types.Arrow (Types.Arrow (Types.Con (make_type_id "int"), Types.Con (make_type_id "bool")), Types.Con (make_type_id "unit"))
   in
   test_unify t1 t2;
   [%expect
@@ -210,10 +220,11 @@ let%expect_test "unify nested arrow types" =
 ;;
 
 let%expect_test "unify lists (type application)" =
+
   (* 'a list with int list *)
   let tv_a = fresh_tvar () in
-  let t1 = Types.App ([ tv_a ], "list") in
-  let t2 = Types.App ([ Types.Con "int" ], "list") in
+  let t1 = Types.App ([ tv_a ], make_type_id "list") in
+  let t2 = Types.App ([ Types.Con (make_type_id "int") ], make_type_id "list") in
   test_unify t1 t2;
   [%expect
     {|
@@ -223,8 +234,8 @@ let%expect_test "unify lists (type application)" =
 ;;
 
 let%expect_test "unify option types with different parameters" =
-  let t1 = Types.App ([ Types.Con "int" ], "option") in
-  let t2 = Types.App ([ Types.Con "bool" ], "option") in
+  let t1 = Types.App ([ Types.Con (make_type_id "int") ], make_type_id "option") in
+  let t2 = Types.App ([ Types.Con (make_type_id "bool") ], make_type_id "option") in
   test_unify t1 t2;
   [%expect
     {|
@@ -233,20 +244,22 @@ let%expect_test "unify option types with different parameters" =
 ;;
 
 let%expect_test "unify nested type applications" =
+
   (* ('a list) list with (int list) list *)
   let tv_a = fresh_tvar () in
-  let t1 = Types.App ([ Types.App ([ tv_a ], "list") ], "list") in
-  let t2 = Types.App ([ Types.App ([ Types.Con "int" ], "list") ], "list") in
+  let t1 = Types.App ([ Types.App ([ tv_a ], make_type_id "list") ], make_type_id "list") in
+  let t2 = Types.App ([ Types.App ([ Types.Con (make_type_id "int") ], make_type_id "list") ], make_type_id "list") in
   test_unify t1 t2;
   [%expect
     {|
     Unified successfully
-    t1 = (int list) list
-    t2 = (int list) list |}]
+    t1 = int list list
+    t2 = int list list |}]
 ;;
 
-(** Test chaining of type variable bindings *)
+(*Test chaining of type variable bindings *)
 let%expect_test "chain type variables" =
+
   let tv1 = fresh_tvar () in
   let tv2 = fresh_tvar () in
   let tv3 = fresh_tvar () in
@@ -265,7 +278,7 @@ let%expect_test "chain type variables" =
     t1 = 'a
     t2 = 'a |}];
   (* Now unify tv1 with int - should propagate to all *)
-  test_unify tv1 (Types.Con "int");
+  test_unify tv1 (Types.Con (make_type_id "int"));
   [%expect
     {|
     Unified successfully
@@ -279,37 +292,39 @@ let%expect_test "chain type variables" =
     tv3 = int |}]
 ;;
 
-(** Test unification with multiple constraints *)
+(*Test unification with multiple constraints *)
 let%expect_test "multiple constraints on same variable" =
+
   let tv = fresh_tvar () in
   (* First constraint: tv = int *)
-  test_unify tv (Types.Con "int");
+  test_unify tv (Types.Con (make_type_id "int"));
   [%expect
     {|
     Unified successfully
     t1 = int
     t2 = int |}];
   (* Second constraint: tv = int (should succeed) *)
-  test_unify tv (Types.Con "int");
+  test_unify tv (Types.Con (make_type_id "int"));
   [%expect
     {|
     Unified successfully
     t1 = int
     t2 = int |}];
   (* Third constraint: tv = bool (should fail) *)
-  test_unify tv (Types.Con "bool");
+  test_unify tv (Types.Con (make_type_id "bool"));
   [%expect
     {|
     Unification error: Type mismatch
     Cannot unify int with bool |}]
 ;;
 
-(** Test real-world scenarios *)
+(*Test real-world scenarios *)
 let%expect_test "unify identity function type" =
+
   (* 'a -> 'a with int -> int *)
   let tv = fresh_tvar () in
   let t1 = Types.Arrow (tv, tv) in
-  let t2 = Types.Arrow (Types.Con "int", Types.Con "int") in
+  let t2 = Types.Arrow (Types.Con (make_type_id "int"), Types.Con (make_type_id "int")) in
   test_unify t1 t2;
   [%expect
     {|
@@ -319,21 +334,22 @@ let%expect_test "unify identity function type" =
 ;;
 
 let%expect_test "unify map function type" =
+
   (* ('a -> 'b) -> 'a list -> 'b list *)
   let tv_a = fresh_tvar () in
   let tv_b = fresh_tvar () in
   let t_map =
     Types.Arrow
       ( Types.Arrow (tv_a, tv_b)
-      , Types.Arrow (Types.App ([ tv_a ], "list"), Types.App ([ tv_b ], "list")) )
+      , Types.Arrow (Types.App ([ tv_a ], make_type_id "list"), Types.App ([ tv_b ], make_type_id "list")) )
   in
   (* (int -> bool) -> int list -> bool list *)
   let t_concrete =
     Types.Arrow
-      ( Types.Arrow (Types.Con "int", Types.Con "bool")
+      ( Types.Arrow (Types.Con (make_type_id "int"), Types.Con (make_type_id "bool"))
       , Types.Arrow
-          ( Types.App ([ Types.Con "int" ], "list")
-          , Types.App ([ Types.Con "bool" ], "list") ) )
+          ( Types.App ([ Types.Con (make_type_id "int") ], make_type_id "list")
+          , Types.App ([ Types.Con (make_type_id "bool") ], make_type_id "list") ) )
   in
   test_unify t_map t_concrete;
   [%expect
@@ -344,11 +360,12 @@ let%expect_test "unify map function type" =
 ;;
 
 let%expect_test "unify pair type" =
+
   (* ('a, 'b) with (int, bool) *)
   let tv_a = fresh_tvar () in
   let tv_b = fresh_tvar () in
   let t1 = Types.Tuple [ tv_a; tv_b ] in
-  let t2 = Types.Tuple [ Types.Con "int"; Types.Con "bool" ] in
+  let t2 = Types.Tuple [ Types.Con (make_type_id "int"); Types.Con (make_type_id "bool") ] in
   test_unify t1 t2;
   [%expect
     {|

@@ -1,11 +1,11 @@
 (library
  (name rox)
- (libraries sexplib)
- (preprocess (pps ppx_sexp_conv ppx_compare ppx_inline_test))
- (inline_tests))
+ (libraries sexplib ppx_compare.runtime-lib)
+ (flags (:standard -open Sexplib0.Sexp_conv -open Ppx_compare_lib.Builtin))
+ (preprocess (pps ppx_sexp_conv ppx_compare)))
 
 (ocamllex lexer)
 
 (menhir
  (modules parser)
- (flags --explain --table --inspection))
+ (flags --explain --strict))

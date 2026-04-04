@@ -1,8 +1,8 @@
-(** Comprehensive lexer tests using expect tests *)
+(* Comprehensive lexer tests using expect tests *)
 
 open Rox
 
-(** Helper to tokenize a string and show tokens *)
+(* Helper to tokenize a string and show tokens *)
 let tokenize_and_show str =
   let lexbuf = Lexing.from_string str in
   let rec collect_tokens acc =
@@ -21,7 +21,7 @@ let tokenize_and_show str =
   List.iter (fun tok -> print_endline (Lexer.string_of_token tok)) tokens
 ;;
 
-(** Test identifiers *)
+(* Test identifiers *)
 let%expect_test "lowercase identifiers" =
   tokenize_and_show "x foo bar_baz x' x''";
   [%expect
@@ -58,9 +58,9 @@ let%expect_test "type variables" =
     EOF |}]
 ;;
 
-(** Test keywords *)
+(* Test keywords *)
 let%expect_test "keywords" =
-  tokenize_and_show "let rec in fun match with type if then else true false";
+  tokenize_and_show "let rec in fun match with type if then else true false val end";
   [%expect
     {|
     LET
@@ -75,6 +75,8 @@ let%expect_test "keywords" =
     ELSE
     TRUE
     FALSE
+    VAL
+    END
     EOF |}]
 ;;
 
@@ -87,7 +89,7 @@ let%expect_test "keywords vs identifiers" =
     EOF |}]
 ;;
 
-(** Test literals *)
+(* Test literals *)
 let%expect_test "integer literals" =
   tokenize_and_show "0 1 42 123 9999";
   [%expect {|
@@ -115,7 +117,7 @@ let%expect_test "unit literal" =
     EOF |}]
 ;;
 
-(** Test operators *)
+(* Test operators *)
 let%expect_test "arithmetic operators" =
   tokenize_and_show "+ - * /";
   [%expect {|
@@ -146,7 +148,7 @@ let%expect_test "logical operators" =
     EOF |}]
 ;;
 
-(** Test delimiters *)
+(* Test delimiters *)
 let%expect_test "delimiters" =
   tokenize_and_show "( ) , | -> *";
   [%expect {|
@@ -159,7 +161,7 @@ let%expect_test "delimiters" =
     EOF |}]
 ;;
 
-(** Test comments *)
+(* Test comments *)
 let%expect_test "simple comment" =
   tokenize_and_show "(* this is a comment *) x";
   [%expect {|
@@ -183,7 +185,7 @@ let%expect_test "multiple comments" =
     EOF |}]
 ;;
 
-(** Test whitespace handling *)
+(* Test whitespace handling *)
 let%expect_test "whitespace" =
   tokenize_and_show "x   y\n\tz\r\na";
   [%expect {|
@@ -194,12 +196,12 @@ let%expect_test "whitespace" =
     EOF |}]
 ;;
 
-(** Test complex expressions *)
+(* Test complex expressions *)
 let%expect_test "function definition" =
-  tokenize_and_show "let id = fun x -> x";
+  tokenize_and_show "val id = fun x -> x";
   [%expect
     {|
-    LET
+    VAL
     IDENT(id)
     EQUAL
     FUN
@@ -210,7 +212,7 @@ let%expect_test "function definition" =
 ;;
 
 let%expect_test "pattern match" =
-  tokenize_and_show "match x with | None -> 0 | Some y -> y";
+  tokenize_and_show "match x with | None -> 0 | Some y -> y end";
   [%expect
     {|
     MATCH
@@ -225,6 +227,7 @@ let%expect_test "pattern match" =
     IDENT(y)
     ARROW
     IDENT(y)
+    END
     EOF |}]
 ;;
 
@@ -274,7 +277,7 @@ let%expect_test "tuple" =
 ;;
 
 let%expect_test "if expression" =
-  tokenize_and_show "if x > 0 then x else -x";
+  tokenize_and_show "if x > 0 then x else -x end";
   [%expect
     {|
     IF
@@ -286,15 +289,16 @@ let%expect_test "if expression" =
     ELSE
     MINUS
     IDENT(x)
+    END
     EOF |}]
 ;;
 
-(** Test error cases *)
+(* Test error cases *)
 let%expect_test "invalid character" =
   tokenize_and_show "x @ y";
   [%expect {|
-    IDENT(x)
-    Lexer error: Unexpected character: '@' |}]
+    Lexer error: Unexpected character: '@'
+    IDENT(x) |}]
 ;;
 
 let%expect_test "unterminated comment" =
@@ -302,18 +306,18 @@ let%expect_test "unterminated comment" =
   [%expect {| Lexer error: Unterminated comment |}]
 ;;
 
-(** Test position tracking *)
+(* Test position tracking *)
 let%expect_test "position tracking" =
   let lexbuf = Lexing.from_string "let\nid\n=" in
-  let tok1 = Lexer.token lexbuf in
+  let _tok1 = Lexer.token lexbuf in
   let pos1 = lexbuf.Lexing.lex_curr_p in
   print_endline
     (Printf.sprintf "Token 1: line %d, col %d" pos1.pos_lnum (pos1.pos_cnum - pos1.pos_bol));
-  let tok2 = Lexer.token lexbuf in
+  let _tok2 = Lexer.token lexbuf in
   let pos2 = lexbuf.Lexing.lex_curr_p in
   print_endline
     (Printf.sprintf "Token 2: line %d, col %d" pos2.pos_lnum (pos2.pos_cnum - pos2.pos_bol));
-  let tok3 = Lexer.token lexbuf in
+  let _tok3 = Lexer.token lexbuf in
   let pos3 = lexbuf.Lexing.lex_curr_p in
   print_endline
     (Printf.sprintf "Token 3: line %d, col %d" pos3.pos_lnum (pos3.pos_cnum - pos3.pos_bol));
@@ -323,16 +327,17 @@ let%expect_test "position tracking" =
     Token 3: line 3, col 1 |}]
 ;;
 
-(** Test complete programs *)
+(* Test complete programs *)
 let%expect_test "complete program: option type" =
   tokenize_and_show
     {|
 type 'a option = None | Some of 'a
 
-let map_option = fun f -> fun opt ->
+val map_option = fun f -> fun opt ->
   match opt with
   | None -> None
   | Some x -> Some (f x)
+  end
 |};
   [%expect
     {|
@@ -345,7 +350,7 @@ let map_option = fun f -> fun opt ->
     UIDENT(Some)
     OF
     TVAR('a)
-    LET
+    VAL
     IDENT(map_option)
     EQUAL
     FUN
@@ -370,6 +375,7 @@ let map_option = fun f -> fun opt ->
     IDENT(f)
     IDENT(x)
     RPAREN
+    END
     EOF |}]
 ;;
 
@@ -378,10 +384,11 @@ let%expect_test "complete program: list functions" =
     {|
 type 'a list = Nil | Cons of 'a * 'a list
 
-let rec length = fun lst ->
+val rec length = fun lst ->
   match lst with
   | Nil -> 0
   | Cons (_, xs) -> 1 + length xs
+  end
 |};
   [%expect
     {|
@@ -397,7 +404,7 @@ let rec length = fun lst ->
     TIMES
     TVAR('a)
     IDENT(list)
-    LET
+    VAL
     REC
     IDENT(length)
     EQUAL
@@ -423,5 +430,6 @@ let rec length = fun lst ->
     PLUS
     IDENT(length)
     IDENT(xs)
+    END
     EOF |}]
 ;;

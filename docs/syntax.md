@@ -55,9 +55,9 @@ type    if      then    else    true    false
 - `*` (multiplication)
 - `/` (division)
 
-**Comparison operators**:
-- `=` (equality)
-- `<>` (inequality)
+**Comparison operators** (integer only):
+- `=` (integer equality)
+- `<>` (integer inequality)
 - `<` (less than)
 - `<=` (less than or equal)
 - `>` (greater than)
@@ -401,7 +401,8 @@ program := declaration*
 declaration :=
   | type type_name = ...                    (* type definition *)
   | let pattern = expr                      (* value binding *)
-  | let rec identifier = expr               (* recursive binding *)
+  | let identifier pattern+ = expr          (* function binding *)
+  | let rec identifier pattern+ = expr      (* recursive function *)
   | expr                                    (* expression to evaluate *)
 ```
 
