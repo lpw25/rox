@@ -24,27 +24,32 @@ let rec make_fun pats body =
 
 (* Helpers to disambiguate constructors shared across types *)
 let te_var s : Ast.type_expr = Var s
-let te_con s : Ast.type_expr = Con s
+let te_con s : Ast.type_expr = Con (s, [])
 let te_arrow a b : Ast.type_expr = Arrow (a, b)
 let te_tuple ts : Ast.type_expr = Tuple ts
-let te_app args name : Ast.type_expr = App (args, name)
+let te_app args name : Ast.type_expr = Con (name, args)
 
 let pat_var s : Ast.pattern = Var s
-let pat_wild : Ast.pattern = Wild
+let pat_any : Ast.pattern = Any
 let pat_lit l : Ast.pattern = Lit l
 let pat_con n p : Ast.pattern = Con (n, p)
 let pat_tuple ps : Ast.pattern = Tuple ps
+let pat_constraint p t : Ast.pattern = Constraint (p, t)
 
 let e_var s : Ast.expr = Var s
 let e_lit l : Ast.expr = Lit l
 let e_app f x : Ast.expr = App (f, x)
-let e_let p e1 e2 : Ast.expr = Let (p, e1, e2)
-let e_letrec n e1 e2 : Ast.expr = Let_rec (n, e1, e2)
+let e_let p ps e1 e2 : Ast.expr = Let (p, ps, e1, e2)
+let e_letrec n ps e1 e2 : Ast.expr = Let_rec (n, ps, e1, e2)
 let e_tuple es : Ast.expr = Tuple es
 let e_con n e : Ast.expr = Con (n, e)
 let e_if c t f : Ast.expr = If (c, t, f)
 let e_match e cs : Ast.expr = Match (e, cs)
-let e_binop op e1 e2 : Ast.expr = Binop (op, e1, e2)
+let e_constraint e t : Ast.expr = Constraint (e, t)
+let make_binop startpos endpos op_startpos op_endpos op_name e1 e2 =
+  let op = mk op_startpos op_endpos (e_var op_name) in
+  let partial = mk startpos op_endpos (e_app op e1) in
+  mk startpos endpos (e_app partial e2)
 %}
 
 %token <string> IDENT
@@ -53,7 +58,7 @@ let e_binop op e1 e2 : Ast.expr = Binop (op, e1, e2)
 %token <int> INT
 %token TRUE FALSE
 %token LET REC IN FUN MATCH WITH TYPE IF THEN ELSE OF VAL END
-%token LPAREN RPAREN COMMA BAR ARROW EQUAL TIMES
+%token LPAREN RPAREN COMMA BAR ARROW EQUAL TIMES COLON
 %token PLUS MINUS DIV
 %token LT LE GT GE NEQ
 %token AND OR
@@ -90,7 +95,7 @@ declaration:
   | VAL LPAREN p = pattern_inner RPAREN EQUAL e = expr
     { Val (mk $startpos($2) $endpos($4) p, e) }
   | VAL UNDERSCORE EQUAL e = expr
-    { Val (mk $startpos($2) $endpos($2) pat_wild, e) }
+    { Val (mk $startpos($2) $endpos($2) pat_any, e) }
   | VAL REC name = IDENT EQUAL e = expr
     { Val_rec (name, [], e) }
   | VAL REC name = IDENT ps = nonempty_list(atomic_pattern) EQUAL e = expr
@@ -174,9 +179,13 @@ type_expr_atom:
 (* Expressions *)
 expr:
   | LET p = pattern EQUAL e1 = expr IN e2 = expr
-    { mk $startpos $endpos (e_let p e1 e2) }
+    { mk $startpos $endpos (e_let p [] e1 e2) }
+  | LET name = IDENT ps = nonempty_list(atomic_pattern) EQUAL e1 = expr IN e2 = expr
+    { mk $startpos $endpos (e_let (mk $startpos(name) $endpos(name) (pat_var name)) ps e1 e2) }
   | LET REC name = IDENT EQUAL e1 = expr IN e2 = expr
-    { mk $startpos $endpos (e_letrec name e1 e2) }
+    { mk $startpos $endpos (e_letrec name [] e1 e2) }
+  | LET REC name = IDENT ps = nonempty_list(atomic_pattern) EQUAL e1 = expr IN e2 = expr
+    { mk $startpos $endpos (e_letrec name ps e1 e2) }
   | FUN ps = nonempty_list(atomic_pattern) ARROW e = expr
     { make_fun ps e }
   | IF c = expr THEN t = expr ELSE f = expr END
@@ -189,20 +198,20 @@ match_case:
   | p = pattern ARROW e = expr { (p, e) }
 
 binop_expr:
-  | e1 = binop_expr PLUS e2 = binop_expr    { mk $startpos $endpos (e_binop Add e1 e2) }
-  | e1 = binop_expr MINUS e2 = binop_expr   { mk $startpos $endpos (e_binop Sub e1 e2) }
-  | e1 = binop_expr TIMES e2 = binop_expr   { mk $startpos $endpos (e_binop Mul e1 e2) }
-  | e1 = binop_expr DIV e2 = binop_expr     { mk $startpos $endpos (e_binop Div e1 e2) }
-  | e1 = binop_expr EQUAL e2 = binop_expr   { mk $startpos $endpos (e_binop Int_eq e1 e2) }
-  | e1 = binop_expr NEQ e2 = binop_expr     { mk $startpos $endpos (e_binop Int_neq e1 e2) }
-  | e1 = binop_expr LT e2 = binop_expr      { mk $startpos $endpos (e_binop Int_lt e1 e2) }
-  | e1 = binop_expr LE e2 = binop_expr      { mk $startpos $endpos (e_binop Int_le e1 e2) }
-  | e1 = binop_expr GT e2 = binop_expr      { mk $startpos $endpos (e_binop Int_gt e1 e2) }
-  | e1 = binop_expr GE e2 = binop_expr      { mk $startpos $endpos (e_binop Int_ge e1 e2) }
-  | e1 = binop_expr AND e2 = binop_expr     { mk $startpos $endpos (e_binop And e1 e2) }
-  | e1 = binop_expr OR e2 = binop_expr      { mk $startpos $endpos (e_binop Or e1 e2) }
+  | e1 = binop_expr PLUS e2 = binop_expr    { make_binop $startpos $endpos $startpos($2) $endpos($2) "+" e1 e2 }
+  | e1 = binop_expr MINUS e2 = binop_expr   { make_binop $startpos $endpos $startpos($2) $endpos($2) "-" e1 e2 }
+  | e1 = binop_expr TIMES e2 = binop_expr   { make_binop $startpos $endpos $startpos($2) $endpos($2) "*" e1 e2 }
+  | e1 = binop_expr DIV e2 = binop_expr     { make_binop $startpos $endpos $startpos($2) $endpos($2) "/" e1 e2 }
+  | e1 = binop_expr EQUAL e2 = binop_expr   { make_binop $startpos $endpos $startpos($2) $endpos($2) "=" e1 e2 }
+  | e1 = binop_expr NEQ e2 = binop_expr     { make_binop $startpos $endpos $startpos($2) $endpos($2) "<>" e1 e2 }
+  | e1 = binop_expr LT e2 = binop_expr      { make_binop $startpos $endpos $startpos($2) $endpos($2) "<" e1 e2 }
+  | e1 = binop_expr LE e2 = binop_expr      { make_binop $startpos $endpos $startpos($2) $endpos($2) "<=" e1 e2 }
+  | e1 = binop_expr GT e2 = binop_expr      { make_binop $startpos $endpos $startpos($2) $endpos($2) ">" e1 e2 }
+  | e1 = binop_expr GE e2 = binop_expr      { make_binop $startpos $endpos $startpos($2) $endpos($2) ">=" e1 e2 }
+  | e1 = binop_expr AND e2 = binop_expr     { make_binop $startpos $endpos $startpos($2) $endpos($2) "&&" e1 e2 }
+  | e1 = binop_expr OR e2 = binop_expr      { make_binop $startpos $endpos $startpos($2) $endpos($2) "||" e1 e2 }
   | MINUS e = app_expr
-    { mk $startpos $endpos (e_binop Sub (mk $startpos $startpos (e_lit (Int 0))) e) }
+    { make_binop $startpos $endpos $startpos($1) $endpos($1) "-" (mk $startpos($1) $startpos($1) (e_lit (Int 0))) e }
   | e = app_expr                              { e }
 
 app_expr:
@@ -218,6 +227,8 @@ atomic_expr:
   | FALSE                          { mk $startpos $endpos (e_lit (Bool false)) }
   | LPAREN RPAREN                  { mk $startpos $endpos (e_lit Unit) }
   | LPAREN e = expr RPAREN         { mk $startpos $endpos e.Ast.value }
+  | LPAREN e = expr COLON t = type_expr RPAREN
+    { mk $startpos $endpos (e_constraint e t) }
   | LPAREN e = expr COMMA es = separated_nonempty_list(COMMA, expr) RPAREN
     { mk $startpos $endpos (e_tuple (e :: es)) }
 
@@ -231,7 +242,7 @@ atomic_pattern:
   | name = IDENT
     { mk $startpos $endpos (pat_var name) }
   | UNDERSCORE
-    { mk $startpos $endpos pat_wild }
+    { mk $startpos $endpos pat_any }
   | n = INT
     { mk $startpos $endpos (pat_lit (Int n)) }
   | TRUE
@@ -248,4 +259,6 @@ atomic_pattern:
 pattern_inner:
   | p = pattern COMMA ps = separated_nonempty_list(COMMA, pattern)
     { pat_tuple (p :: ps) }
+  | p = pattern COLON t = type_expr
+    { pat_constraint p t }
   | p = pattern { p.Ast.value }

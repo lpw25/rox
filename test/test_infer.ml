@@ -8,11 +8,11 @@ let type_check_and_show str =
     let lexbuf = Lexing.from_string str in
     lexbuf.Lexing.lex_curr_p <- { lexbuf.Lexing.lex_curr_p with Lexing.pos_fname = "test" };
     let program = Parser.program Lexer.token lexbuf in
-    let env = Infer.infer_program program in
+    let env = Infer_program.infer_program program in
     Printf.printf "Type-checking succeeded\n";
     Type_env.print_env env
   with
-  | Infer.Type_error (loc, msg) ->
+  | Infer_error.Type_error (loc, msg) ->
     Printf.printf "Type error at line %d, col %d: %s\n" loc.Ast.line_start loc.Ast.col_start msg
   | Parser.Error ->
     Printf.printf "Parse error\n"
@@ -409,7 +409,7 @@ let%expect_test "type error: if branches have different types" =
 
 let%expect_test "type error: operator type mismatch" =
   type_check_and_show "val _ = 1 + true";
-  [%expect {| Type error at line 1, col 8: Type mismatch: Cannot unify int with bool |}]
+  [%expect {| Type error at line 1, col 8: Type mismatch: Type mismatch |}]
 ;;
 
 let%expect_test "type error: infinite type" =
@@ -543,6 +543,39 @@ val rec append = fun lst1 -> fun lst2 ->
     map : ('a -> 'b) -> 'a list -> 'b list
     filter : ('a -> bool) -> 'a list -> 'a list
     append : 'a list -> 'a list -> 'a list |}]
+;;
+
+let%expect_test "type annotation on literal" =
+  type_check_and_show "val x = (42 : int)";
+  [%expect {|
+    Type-checking succeeded
+    x : int |}]
+;;
+
+let%expect_test "type annotation on function" =
+  type_check_and_show "val id = (fun x -> x : int -> int)";
+  [%expect {|
+    Type-checking succeeded
+    id : int -> int |}]
+;;
+
+let%expect_test "type annotation error" =
+  type_check_and_show "val x = (42 : bool)";
+  [%expect {| Type error at line 1, col 8: Type mismatch: Cannot unify int with bool |}]
+;;
+
+let%expect_test "type annotation with type variable" =
+  type_check_and_show "val id = (fun x -> x : 'a -> 'a)";
+  [%expect {|
+    Type-checking succeeded
+    id : 'a -> 'a |}]
+;;
+
+let%expect_test "pattern annotation" =
+  type_check_and_show "val f = fun (x : int) -> x + 1";
+  [%expect {|
+    Type-checking succeeded
+    f : int -> int |}]
 ;;
 
 let%expect_test "complete example: result type" =

@@ -1,5 +1,4 @@
 {
-(* CR: This file needs an mli file. *)
 (** Lexer for the Rox language *)
 
 open Parser
@@ -45,7 +44,27 @@ let string_of_token = function
   | Parser.VAL -> "VAL"
   | Parser.END -> "END"
 
+  | Parser.COLON -> "COLON"
   | Parser.EOF -> "EOF"
+
+let keyword_or_ident s =
+  match s with
+  | "let" -> LET
+  | "rec" -> REC
+  | "in" -> IN
+  | "fun" -> FUN
+  | "match" -> MATCH
+  | "with" -> WITH
+  | "type" -> TYPE
+  | "if" -> IF
+  | "then" -> THEN
+  | "else" -> ELSE
+  | "of" -> OF
+  | "val" -> VAL
+  | "end" -> END
+  | "true" -> TRUE
+  | "false" -> FALSE
+  | _ -> IDENT s
 }
 
 let whitespace = [' ' '\t' '\r']
@@ -79,28 +98,11 @@ rule token = parse
   | ')'                { RPAREN }
   | ','                { COMMA }
   | '|'                { BAR }
+  | ':'                { COLON }
   | '_' ident_char+ as s  { IDENT s }
   | '_'                { UNDERSCORE }
   | (lower ident_char*) as s
-    { (* CR: Lift this match out into its own function *)
-      match s with
-      | "let" -> LET
-      | "rec" -> REC
-      | "in" -> IN
-      | "fun" -> FUN
-      | "match" -> MATCH
-      | "with" -> WITH
-      | "type" -> TYPE
-      | "if" -> IF
-      | "then" -> THEN
-      | "else" -> ELSE
-      | "of" -> OF
-      | "val" -> VAL
-      | "end" -> END
-      | "true" -> TRUE
-      | "false" -> FALSE
-      | _ -> IDENT s
-    }
+    { keyword_or_ident s }
   | (upper ident_char*) as s  { UIDENT s }
   | eof                { EOF }
   | _ as c             { raise (Lexer_error (Printf.sprintf "Unexpected character: '%c'" c)) }

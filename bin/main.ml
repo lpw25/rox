@@ -9,11 +9,11 @@ let () =
     { lexbuf.Lexing.lex_curr_p with Lexing.pos_fname = filename };
   try
     let program = Rox.Parser.program Rox.Lexer.token lexbuf in
-    let _env = Rox.Infer.infer_program program in
+    let _env = Rox.Infer_program.infer_program program in
     Printf.printf "Type-checking succeeded\n";
     close_in ic
   with
-  | Rox.Infer.Type_error (loc, msg) ->
+  | Rox.Infer_error.Type_error (loc, msg) ->
     Printf.eprintf "Type error at %s:%d:%d: %s\n" loc.Rox.Ast.filename
       loc.Rox.Ast.line_start loc.Rox.Ast.col_start msg;
     close_in ic;

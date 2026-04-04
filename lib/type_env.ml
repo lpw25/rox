@@ -1,90 +1,120 @@
-(* CR: This file needs an mli file. Never make an ml file without an mli file. *)
+(** Information about a value binding *)
+type 'id value_info =
+  { value_ident : 'id
+  ; value_scheme : Types.scheme
+  }
 
-(** Type environment for managing bindings *)
+(** Information about a constructor *)
+type 'id constructor_info =
+  { con_ident : 'id
+  ; con_type_ident : Ident.type_ident (** The type this constructor belongs to *)
+  ; con_scheme : Types.scheme (** Generalized type scheme for the full constructor type *)
+  ; con_has_arg : bool (** Whether the constructor takes an argument *)
+  }
 
-(* CR: This map should be part of the [Ident] module as [Ident.Map]. It should
-   be a proper map built with the standard libraries [Map.Make], rather than an
-   association list. *)
-(** Module for identifier-keyed maps *)
-module Ident_map = struct
-  type 'a t = (int * string * 'a) list
-
-  let empty = []
-  let add ident value map = (Ident.stamp ident, Ident.name ident, value) :: map
-
-  let find ident map =
-    match List.find_opt (fun (s, _, _) -> s = Ident.stamp ident) map with
-    | Some (_, _, v) -> v
-    | None -> raise Not_found
-  ;;
-
-  let find_opt ident map =
-    match List.find_opt (fun (s, _, _) -> s = Ident.stamp ident) map with
-    | Some (_, _, v) -> Some v
-    | None -> None
-  ;;
-end
+(** Kind of type definition *)
+type type_kind =
+  | Abstract (** Abstract type *)
+  | Variant of Ident.constructor_ident constructor_info list (** Algebraic data type *)
 
 (** Information about a type definition *)
-type type_info =
-  { type_ident : Ident.type_ident
+type 'id type_info =
+  { type_ident : 'id
   ; type_params : Types.type_var list
   ; type_kind : type_kind
   }
 
-(** Kind of type definition *)
-and type_kind =
-  | Abstract (** Abstract type *)
-  | Variant of constructor_info list (** Algebraic data type *)
+module String_map = Map.Make (String)
 
-(** Information about a constructor *)
-and constructor_info =
-  { con_ident : Ident.constructor_ident
-  ; con_type_ident : Ident.type_ident (** The type this constructor belongs to *)
-  ; con_arg : Types.ty option (** Argument type, if any *)
-  ; con_result : Types.ty (** Result type *)
-  }
-
-(* CR: The environment should contain type maps for each namespace. One [Ident.t] map
-   for looking names up by their identifier and one [string] map for looking things
-   up by their name. *)
 (** Environment mapping identifiers to type schemes *)
 type t =
-  { values : Types.scheme Ident_map.t (** Value bindings *)
-  ; types : type_info Ident_map.t (** Type definitions *)
-  ; constructors : constructor_info Ident_map.t (** Constructor bindings *)
+  { values : Ident.value_ident value_info Ident.Map.t
+  ; values_by_name : Ident.value_ident value_info String_map.t
+  ; types : Ident.type_ident type_info Ident.Map.t
+  ; types_by_name : Ident.type_ident type_info String_map.t
+  ; constructors : Ident.constructor_ident constructor_info Ident.Map.t
+  ; constructors_by_name : Ident.constructor_ident constructor_info String_map.t
   ; user_bindings : (string * Types.ty) list
       (** User-defined bindings in declaration order, for printing *)
   }
 
 (** Empty environment *)
 let empty =
-  { values = Ident_map.empty
-  ; types = Ident_map.empty
-  ; constructors = Ident_map.empty
+  { values = Ident.Map.empty
+  ; values_by_name = String_map.empty
+  ; types = Ident.Map.empty
+  ; types_by_name = String_map.empty
+  ; constructors = Ident.Map.empty
+  ; constructors_by_name = String_map.empty
   ; user_bindings = []
   }
 ;;
 
-(* CR: Please rename these [extend_foo] functions to [add_foo] because
-   that is what I am used to. *)
-(** Add a value binding *)
-let extend_value ident scheme env =
-  { env with values = Ident_map.add ident scheme env.values }
-;;
-
-(** Add a type definition *)
-let extend_type type_ident params kind env =
-  let type_info = { type_ident; type_params = params; type_kind = kind } in
-  { env with types = Ident_map.add type_ident type_info env.types }
-;;
-
-(** Add a constructor *)
-let extend_constructor con_ident type_ident arg result env =
-  let con_info =
-    { con_ident; con_type_ident = type_ident; con_arg = arg; con_result = result }
+(** Add a value binding, creating a fresh identifier. Returns the resolved info and updated env. *)
+let add_value (info : string value_info) env =
+  let ident = Ident.create_value info.value_ident in
+  let resolved = { value_ident = ident; value_scheme = info.value_scheme } in
+  let env =
+    { env with
+      values = Ident.Map.add ident resolved env.values
+    ; values_by_name = String_map.add info.value_ident resolved env.values_by_name
+    }
   in
-  { env with constructors = Ident_map.add con_ident con_info env.constructors }
+  (resolved, env)
+;;
+
+(** Update a value binding with an existing identifier. *)
+let set_value (info : Ident.value_ident value_info) env =
+  { env with
+    values = Ident.Map.add info.value_ident info env.values
+  ; values_by_name =
+      String_map.add (Ident.name info.value_ident) info env.values_by_name
+  }
+;;
+
+(** Add a type definition, creating a fresh identifier. Returns the resolved info and updated env. *)
+let add_type (info : string type_info) env =
+  let ident = Ident.create_type info.type_ident in
+  let resolved = { type_ident = ident; type_params = info.type_params; type_kind = info.type_kind } in
+  let env =
+    { env with
+      types = Ident.Map.add ident resolved env.types
+    ; types_by_name = String_map.add info.type_ident resolved env.types_by_name
+    }
+  in
+  (resolved, env)
+;;
+
+(** Update the kind of an existing type definition. *)
+let set_type_kind ident kind env =
+  match Ident.Map.find_opt ident env.types with
+  | None -> failwith "set_type_kind: type not found"
+  | Some info ->
+    let updated = { info with type_kind = kind } in
+    { env with
+      types = Ident.Map.add ident updated env.types
+    ; types_by_name = String_map.add (Ident.name ident) updated env.types_by_name
+    }
+;;
+
+(** Add a constructor, creating a fresh identifier. Returns the resolved info and updated env. *)
+let add_constructor (info : string constructor_info) env =
+  let ident = Ident.create_constructor info.con_ident in
+  let resolved =
+    { con_ident = ident
+    ; con_type_ident = info.con_type_ident
+    ; con_scheme = info.con_scheme
+    ; con_has_arg = info.con_has_arg
+    }
+  in
+  let env =
+    { env with
+      constructors = Ident.Map.add ident resolved env.constructors
+    ; constructors_by_name =
+        String_map.add info.con_ident resolved env.constructors_by_name
+    }
+  in
+  (resolved, env)
 ;;
 
 (** Record a user-visible binding for display *)
@@ -93,89 +123,29 @@ let add_user_binding name ty env =
 ;;
 
 (** Lookup a value by identifier *)
-let find_value ident env = Ident_map.find ident env.values
+let find_value ident env = Ident.Map.find ident env.values
 
 (** Lookup a value by identifier (option) *)
-let find_value_opt ident env = Ident_map.find_opt ident env.values
+let find_value_opt ident env = Ident.Map.find_opt ident env.values
 
 (** Lookup a type by identifier *)
-let find_type ident env = Ident_map.find ident env.types
+let find_type ident env = Ident.Map.find ident env.types
 
 (** Lookup a constructor by identifier *)
-let find_constructor ident env = Ident_map.find ident env.constructors
+let find_constructor ident env = Ident.Map.find ident env.constructors
 
-(* CR: Rather than have these functions in a submodule, just call them
-   [lookup_value], [lookup_type] and [lookup_constructor] *)
-(** Lookup by name helpers (for use during name resolution) *)
-module Name_lookup = struct
-  let find_value name env =
-    List.find_map
-      (fun (stamp, stored_name, scheme) ->
-        if stored_name = name
-        then
-          Some ({ Ident.name = stored_name; stamp; namespace = Ident.Value_namespace }, scheme)
-        else None)
-      env.values
-  ;;
+(** Lookup a value by name *)
+let lookup_value name env = String_map.find_opt name env.values_by_name
 
-  let find_type name env =
-    List.find_map
-      (fun (_stamp, _stored_name, info) ->
-        if Ident.name info.type_ident = name then Some (info.type_ident, info) else None)
-      env.types
-  ;;
+(** Lookup a type by name *)
+let lookup_type name env = String_map.find_opt name env.types_by_name
 
-  let find_constructor name env =
-    List.find_map
-      (fun (_stamp, _stored_name, info) ->
-        if Ident.name info.con_ident = name then Some (info.con_ident, info) else None)
-      env.constructors
-  ;;
-end
-
-(* CR: Move the creation of the initial environment to its own [Predef] d
-   module. *)
-(** Create initial environment with built-in types and operations *)
-let initial_env =
-  let int_id = Ident.create_type "int" in
-  let bool_id = Ident.create_type "bool" in
-  let unit_id = Ident.create_type "unit" in
-  let int_ty = Types.Con int_id in
-  let bool_ty = Types.Con bool_id in
-  let unit_ty = Types.Con unit_id in
-  let env =
-    empty
-    |> extend_type int_id [] Abstract
-    |> extend_type bool_id [] Abstract
-    |> extend_type unit_id [] Abstract
-  in
-  let add_binop name ty env =
-    let ident = Ident.create_value name in
-    let scheme = { Types.quantified = []; body = ty } in
-    extend_value ident scheme env
-  in
-  let int_binop = Types.Arrow (int_ty, Types.Arrow (int_ty, int_ty)) in
-  let int_cmp = Types.Arrow (int_ty, Types.Arrow (int_ty, bool_ty)) in
-  let bool_binop = Types.Arrow (bool_ty, Types.Arrow (bool_ty, bool_ty)) in
-  let _unit_ty = unit_ty in
-  env
-  |> add_binop "+" int_binop
-  |> add_binop "-" int_binop
-  |> add_binop "*" int_binop
-  |> add_binop "/" int_binop
-  |> add_binop "=" int_cmp
-  |> add_binop "<>" int_cmp
-  |> add_binop "<" int_cmp
-  |> add_binop "<=" int_cmp
-  |> add_binop ">" int_cmp
-  |> add_binop ">=" int_cmp
-  |> add_binop "&&" bool_binop
-  |> add_binop "||" bool_binop
-;;
+(** Lookup a constructor by name *)
+let lookup_constructor name env = String_map.find_opt name env.constructors_by_name
 
 (** Print user-defined bindings *)
 let print_env env =
   List.iter
-    (fun (name, ty) -> Printf.printf "%s : %s\n" name (Types.string_of_ty ty))
+    (fun (name, ty) -> Printf.printf "%s : %s\n" name (Print.string_of_ty ty))
     env.user_bindings
 ;;

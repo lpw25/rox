@@ -21,7 +21,7 @@ let%expect_test "integer literal" =
   parse_and_show "val _ = 42";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value (Lit (Int 42)))
@@ -33,7 +33,7 @@ let%expect_test "boolean literals" =
   parse_and_show "val _ = true";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value (Lit (Bool true)))
@@ -42,7 +42,7 @@ let%expect_test "boolean literals" =
   parse_and_show "val _ = false";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value (Lit (Bool false)))
@@ -54,7 +54,7 @@ let%expect_test "unit literal" =
   parse_and_show "val _ = ()";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value (Lit Unit))
@@ -67,7 +67,7 @@ let%expect_test "variable reference" =
   parse_and_show "val _ = x";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value (Var x))
@@ -80,7 +80,7 @@ let%expect_test "simple application" =
   parse_and_show "val _ = f x";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
@@ -100,7 +100,7 @@ let%expect_test "multiple application" =
   parse_and_show "val _ = f x y";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
@@ -129,7 +129,7 @@ let%expect_test "application with parentheses" =
   parse_and_show "val _ = f (g x)";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
@@ -159,7 +159,7 @@ let%expect_test "simple lambda" =
   parse_and_show "val _ = fun x -> x";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
@@ -180,7 +180,7 @@ let%expect_test "curried lambda" =
   parse_and_show "val _ = fun x -> fun y -> x";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
@@ -210,7 +210,7 @@ let%expect_test "lambda with tuple pattern" =
   parse_and_show "val _ = fun (x, y) -> x";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
@@ -241,7 +241,7 @@ let%expect_test "simple let" =
   parse_and_show "val _ = let x = 42 in x";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
@@ -250,6 +250,7 @@ let%expect_test "simple let" =
           (loc
            ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
             (filename ""))))
+         ()
          ((value (Lit (Int 42)))
           (loc
            ((line_start 1) (col_start 16) (line_end 1) (col_end 18)
@@ -266,7 +267,7 @@ let%expect_test "let with function" =
   parse_and_show "val _ = let id = fun x -> x in id 42";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
@@ -275,6 +276,7 @@ let%expect_test "let with function" =
           (loc
            ((line_start 1) (col_start 12) (line_end 1) (col_end 14)
             (filename ""))))
+         ()
          ((value
            (Fun
             ((value (Var x))
@@ -309,11 +311,11 @@ let%expect_test "recursive let" =
   parse_and_show "val _ = let rec fact = fun n -> if n = 0 then 1 else n * fact (n - 1) end in fact 5";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Let_rec fact
+        (Let_rec fact ()
          ((value
            (Fun
             ((value (Var n))
@@ -323,10 +325,19 @@ let%expect_test "recursive let" =
             ((value
               (If
                ((value
-                 (Binop Int_eq
-                  ((value (Var n))
+                 (App
+                  ((value
+                    (App
+                     ((value (Var =))
+                      (loc
+                       ((line_start 1) (col_start 37) (line_end 1) (col_end 38)
+                        (filename ""))))
+                     ((value (Var n))
+                      (loc
+                       ((line_start 1) (col_start 35) (line_end 1) (col_end 36)
+                        (filename ""))))))
                    (loc
-                    ((line_start 1) (col_start 35) (line_end 1) (col_end 36)
+                    ((line_start 1) (col_start 35) (line_end 1) (col_end 38)
                      (filename ""))))
                   ((value (Lit (Int 0)))
                    (loc
@@ -340,10 +351,19 @@ let%expect_test "recursive let" =
                  ((line_start 1) (col_start 46) (line_end 1) (col_end 47)
                   (filename ""))))
                ((value
-                 (Binop Mul
-                  ((value (Var n))
+                 (App
+                  ((value
+                    (App
+                     ((value (Var *))
+                      (loc
+                       ((line_start 1) (col_start 55) (line_end 1) (col_end 56)
+                        (filename ""))))
+                     ((value (Var n))
+                      (loc
+                       ((line_start 1) (col_start 53) (line_end 1) (col_end 54)
+                        (filename ""))))))
                    (loc
-                    ((line_start 1) (col_start 53) (line_end 1) (col_end 54)
+                    ((line_start 1) (col_start 53) (line_end 1) (col_end 56)
                      (filename ""))))
                   ((value
                     (App
@@ -352,11 +372,20 @@ let%expect_test "recursive let" =
                        ((line_start 1) (col_start 57) (line_end 1) (col_end 61)
                         (filename ""))))
                      ((value
-                       (Binop Sub
-                        ((value (Var n))
+                       (App
+                        ((value
+                          (App
+                           ((value (Var -))
+                            (loc
+                             ((line_start 1) (col_start 65) (line_end 1)
+                              (col_end 66) (filename ""))))
+                           ((value (Var n))
+                            (loc
+                             ((line_start 1) (col_start 63) (line_end 1)
+                              (col_end 64) (filename ""))))))
                          (loc
                           ((line_start 1) (col_start 63) (line_end 1)
-                           (col_end 64) (filename ""))))
+                           (col_end 66) (filename ""))))
                         ((value (Lit (Int 1)))
                          (loc
                           ((line_start 1) (col_start 67) (line_end 1)
@@ -398,7 +427,7 @@ let%expect_test "pair" =
   parse_and_show "val _ = (1, 2)";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
@@ -419,7 +448,7 @@ let%expect_test "triple" =
   parse_and_show "val _ = (1, 2, 3)";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
@@ -444,7 +473,7 @@ let%expect_test "nested tuples" =
   parse_and_show "val _ = ((1, 2), (3, 4))";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
@@ -484,7 +513,7 @@ let%expect_test "nullary constructor" =
   parse_and_show "val _ = None";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value (Con None ()))
@@ -496,7 +525,7 @@ let%expect_test "constructor with argument" =
   parse_and_show "val _ = Some 42";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
@@ -516,7 +545,7 @@ let%expect_test "constructor application chain" =
   parse_and_show "val _ = Cons (1, Cons (2, Nil))";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
@@ -564,7 +593,7 @@ let%expect_test "if expression" =
   parse_and_show "val _ = if true then 1 else 0 end";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
@@ -589,7 +618,7 @@ let%expect_test "nested if" =
   parse_and_show "val _ = if x then if y then 1 else 2 end else 3 end";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
@@ -628,7 +657,7 @@ let%expect_test "simple match" =
   parse_and_show "val _ = match x with | None -> 0 | Some y -> y end";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
@@ -666,7 +695,7 @@ let%expect_test "match on tuple" =
   parse_and_show "val _ = match pair with | (x, y) -> x + y end";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
@@ -689,10 +718,19 @@ let%expect_test "match on tuple" =
              ((line_start 1) (col_start 26) (line_end 1) (col_end 32)
               (filename ""))))
            ((value
-             (Binop Add
-              ((value (Var x))
+             (App
+              ((value
+                (App
+                 ((value (Var +))
+                  (loc
+                   ((line_start 1) (col_start 38) (line_end 1) (col_end 39)
+                    (filename ""))))
+                 ((value (Var x))
+                  (loc
+                   ((line_start 1) (col_start 36) (line_end 1) (col_end 37)
+                    (filename ""))))))
                (loc
-                ((line_start 1) (col_start 36) (line_end 1) (col_end 37)
+                ((line_start 1) (col_start 36) (line_end 1) (col_end 39)
                  (filename ""))))
               ((value (Var y))
                (loc
@@ -709,7 +747,7 @@ let%expect_test "match on literal" =
   parse_and_show "val _ = match n with | 0 -> true | _ -> false end";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
@@ -726,7 +764,7 @@ let%expect_test "match on literal" =
             (loc
              ((line_start 1) (col_start 28) (line_end 1) (col_end 32)
               (filename "")))))
-          (((value Wild)
+          (((value Any)
             (loc
              ((line_start 1) (col_start 35) (line_end 1) (col_end 36)
               (filename ""))))
@@ -743,14 +781,23 @@ let%expect_test "arithmetic operators" =
   parse_and_show "val _ = 1 + 2";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Binop Add
-         ((value (Lit (Int 1)))
+        (App
+         ((value
+           (App
+            ((value (Var +))
+             (loc
+              ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
+               (filename ""))))
+            ((value (Lit (Int 1)))
+             (loc
+              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+               (filename ""))))))
           (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 9) (filename ""))))
+           ((line_start 1) (col_start 8) (line_end 1) (col_end 11) (filename ""))))
          ((value (Lit (Int 2)))
           (loc
            ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
@@ -760,14 +807,23 @@ let%expect_test "arithmetic operators" =
   parse_and_show "val _ = 3 - 4";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Binop Sub
-         ((value (Lit (Int 3)))
+        (App
+         ((value
+           (App
+            ((value (Var -))
+             (loc
+              ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
+               (filename ""))))
+            ((value (Lit (Int 3)))
+             (loc
+              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+               (filename ""))))))
           (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 9) (filename ""))))
+           ((line_start 1) (col_start 8) (line_end 1) (col_end 11) (filename ""))))
          ((value (Lit (Int 4)))
           (loc
            ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
@@ -777,14 +833,23 @@ let%expect_test "arithmetic operators" =
   parse_and_show "val _ = 5 * 6";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Binop Mul
-         ((value (Lit (Int 5)))
+        (App
+         ((value
+           (App
+            ((value (Var *))
+             (loc
+              ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
+               (filename ""))))
+            ((value (Lit (Int 5)))
+             (loc
+              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+               (filename ""))))))
           (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 9) (filename ""))))
+           ((line_start 1) (col_start 8) (line_end 1) (col_end 11) (filename ""))))
          ((value (Lit (Int 6)))
           (loc
            ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
@@ -794,14 +859,23 @@ let%expect_test "arithmetic operators" =
   parse_and_show "val _ = 7 / 8";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Binop Div
-         ((value (Lit (Int 7)))
+        (App
+         ((value
+           (App
+            ((value (Var /))
+             (loc
+              ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
+               (filename ""))))
+            ((value (Lit (Int 7)))
+             (loc
+              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+               (filename ""))))))
           (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 9) (filename ""))))
+           ((line_start 1) (col_start 8) (line_end 1) (col_end 11) (filename ""))))
          ((value (Lit (Int 8)))
           (loc
            ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
@@ -814,14 +888,23 @@ let%expect_test "comparison operators" =
   parse_and_show "val _ = x = y";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Binop Int_eq
-         ((value (Var x))
+        (App
+         ((value
+           (App
+            ((value (Var =))
+             (loc
+              ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
+               (filename ""))))
+            ((value (Var x))
+             (loc
+              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+               (filename ""))))))
           (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 9) (filename ""))))
+           ((line_start 1) (col_start 8) (line_end 1) (col_end 11) (filename ""))))
          ((value (Var y))
           (loc
            ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
@@ -831,14 +914,23 @@ let%expect_test "comparison operators" =
   parse_and_show "val _ = x <> y";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Binop Int_neq
-         ((value (Var x))
+        (App
+         ((value
+           (App
+            ((value (Var <>))
+             (loc
+              ((line_start 1) (col_start 10) (line_end 1) (col_end 12)
+               (filename ""))))
+            ((value (Var x))
+             (loc
+              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+               (filename ""))))))
           (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 9) (filename ""))))
+           ((line_start 1) (col_start 8) (line_end 1) (col_end 12) (filename ""))))
          ((value (Var y))
           (loc
            ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
@@ -848,14 +940,23 @@ let%expect_test "comparison operators" =
   parse_and_show "val _ = x < y";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Binop Int_lt
-         ((value (Var x))
+        (App
+         ((value
+           (App
+            ((value (Var <))
+             (loc
+              ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
+               (filename ""))))
+            ((value (Var x))
+             (loc
+              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+               (filename ""))))))
           (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 9) (filename ""))))
+           ((line_start 1) (col_start 8) (line_end 1) (col_end 11) (filename ""))))
          ((value (Var y))
           (loc
            ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
@@ -865,14 +966,23 @@ let%expect_test "comparison operators" =
   parse_and_show "val _ = x <= y";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Binop Int_le
-         ((value (Var x))
+        (App
+         ((value
+           (App
+            ((value (Var <=))
+             (loc
+              ((line_start 1) (col_start 10) (line_end 1) (col_end 12)
+               (filename ""))))
+            ((value (Var x))
+             (loc
+              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+               (filename ""))))))
           (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 9) (filename ""))))
+           ((line_start 1) (col_start 8) (line_end 1) (col_end 12) (filename ""))))
          ((value (Var y))
           (loc
            ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
@@ -882,14 +992,23 @@ let%expect_test "comparison operators" =
   parse_and_show "val _ = x > y";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Binop Int_gt
-         ((value (Var x))
+        (App
+         ((value
+           (App
+            ((value (Var >))
+             (loc
+              ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
+               (filename ""))))
+            ((value (Var x))
+             (loc
+              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+               (filename ""))))))
           (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 9) (filename ""))))
+           ((line_start 1) (col_start 8) (line_end 1) (col_end 11) (filename ""))))
          ((value (Var y))
           (loc
            ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
@@ -899,14 +1018,23 @@ let%expect_test "comparison operators" =
   parse_and_show "val _ = x >= y";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Binop Int_ge
-         ((value (Var x))
+        (App
+         ((value
+           (App
+            ((value (Var >=))
+             (loc
+              ((line_start 1) (col_start 10) (line_end 1) (col_end 12)
+               (filename ""))))
+            ((value (Var x))
+             (loc
+              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+               (filename ""))))))
           (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 9) (filename ""))))
+           ((line_start 1) (col_start 8) (line_end 1) (col_end 12) (filename ""))))
          ((value (Var y))
           (loc
            ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
@@ -919,14 +1047,23 @@ let%expect_test "logical operators" =
   parse_and_show "val _ = true && false";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Binop And
-         ((value (Lit (Bool true)))
+        (App
+         ((value
+           (App
+            ((value (Var &&))
+             (loc
+              ((line_start 1) (col_start 13) (line_end 1) (col_end 15)
+               (filename ""))))
+            ((value (Lit (Bool true)))
+             (loc
+              ((line_start 1) (col_start 8) (line_end 1) (col_end 12)
+               (filename ""))))))
           (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 12) (filename ""))))
+           ((line_start 1) (col_start 8) (line_end 1) (col_end 15) (filename ""))))
          ((value (Lit (Bool false)))
           (loc
            ((line_start 1) (col_start 16) (line_end 1) (col_end 21)
@@ -936,14 +1073,23 @@ let%expect_test "logical operators" =
   parse_and_show "val _ = true || false";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Binop Or
-         ((value (Lit (Bool true)))
+        (App
+         ((value
+           (App
+            ((value (Var ||))
+             (loc
+              ((line_start 1) (col_start 13) (line_end 1) (col_end 15)
+               (filename ""))))
+            ((value (Lit (Bool true)))
+             (loc
+              ((line_start 1) (col_start 8) (line_end 1) (col_end 12)
+               (filename ""))))))
           (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 12) (filename ""))))
+           ((line_start 1) (col_start 8) (line_end 1) (col_end 15) (filename ""))))
          ((value (Lit (Bool false)))
           (loc
            ((line_start 1) (col_start 16) (line_end 1) (col_end 21)
@@ -957,19 +1103,37 @@ let%expect_test "precedence: multiplication before addition" =
   parse_and_show "val _ = 1 + 2 * 3";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Binop Add
-         ((value (Lit (Int 1)))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 9) (filename ""))))
+        (App
          ((value
-           (Binop Mul
-            ((value (Lit (Int 2)))
+           (App
+            ((value (Var +))
              (loc
-              ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
+              ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
+               (filename ""))))
+            ((value (Lit (Int 1)))
+             (loc
+              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+               (filename ""))))))
+          (loc
+           ((line_start 1) (col_start 8) (line_end 1) (col_end 11) (filename ""))))
+         ((value
+           (App
+            ((value
+              (App
+               ((value (Var *))
+                (loc
+                 ((line_start 1) (col_start 14) (line_end 1) (col_end 15)
+                  (filename ""))))
+               ((value (Lit (Int 2)))
+                (loc
+                 ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
+                  (filename ""))))))
+             (loc
+              ((line_start 1) (col_start 12) (line_end 1) (col_end 15)
                (filename ""))))
             ((value (Lit (Int 3)))
              (loc
@@ -986,23 +1150,41 @@ let%expect_test "precedence: parentheses override" =
   parse_and_show "val _ = (1 + 2) * 3";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Binop Mul
+        (App
          ((value
-           (Binop Add
-            ((value (Lit (Int 1)))
+           (App
+            ((value (Var *))
              (loc
-              ((line_start 1) (col_start 9) (line_end 1) (col_end 10)
+              ((line_start 1) (col_start 16) (line_end 1) (col_end 17)
                (filename ""))))
-            ((value (Lit (Int 2)))
+            ((value
+              (App
+               ((value
+                 (App
+                  ((value (Var +))
+                   (loc
+                    ((line_start 1) (col_start 11) (line_end 1) (col_end 12)
+                     (filename ""))))
+                  ((value (Lit (Int 1)))
+                   (loc
+                    ((line_start 1) (col_start 9) (line_end 1) (col_end 10)
+                     (filename ""))))))
+                (loc
+                 ((line_start 1) (col_start 9) (line_end 1) (col_end 12)
+                  (filename ""))))
+               ((value (Lit (Int 2)))
+                (loc
+                 ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+                  (filename ""))))))
              (loc
-              ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+              ((line_start 1) (col_start 8) (line_end 1) (col_end 15)
                (filename ""))))))
           (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 15) (filename ""))))
+           ((line_start 1) (col_start 8) (line_end 1) (col_end 17) (filename ""))))
          ((value (Lit (Int 3)))
           (loc
            ((line_start 1) (col_start 18) (line_end 1) (col_end 19)
@@ -1015,28 +1197,55 @@ let%expect_test "precedence: comparison before logical" =
   parse_and_show "val _ = x > 0 && y < 10";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Binop And
+        (App
          ((value
-           (Binop Int_gt
-            ((value (Var x))
+           (App
+            ((value (Var &&))
              (loc
-              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+              ((line_start 1) (col_start 14) (line_end 1) (col_end 16)
                (filename ""))))
-            ((value (Lit (Int 0)))
+            ((value
+              (App
+               ((value
+                 (App
+                  ((value (Var >))
+                   (loc
+                    ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
+                     (filename ""))))
+                  ((value (Var x))
+                   (loc
+                    ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+                     (filename ""))))))
+                (loc
+                 ((line_start 1) (col_start 8) (line_end 1) (col_end 11)
+                  (filename ""))))
+               ((value (Lit (Int 0)))
+                (loc
+                 ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
+                  (filename ""))))))
              (loc
-              ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
+              ((line_start 1) (col_start 8) (line_end 1) (col_end 13)
                (filename ""))))))
           (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 13) (filename ""))))
+           ((line_start 1) (col_start 8) (line_end 1) (col_end 16) (filename ""))))
          ((value
-           (Binop Int_lt
-            ((value (Var y))
+           (App
+            ((value
+              (App
+               ((value (Var <))
+                (loc
+                 ((line_start 1) (col_start 19) (line_end 1) (col_end 20)
+                  (filename ""))))
+               ((value (Var y))
+                (loc
+                 ((line_start 1) (col_start 17) (line_end 1) (col_end 18)
+                  (filename ""))))))
              (loc
-              ((line_start 1) (col_start 17) (line_end 1) (col_end 18)
+              ((line_start 1) (col_start 17) (line_end 1) (col_end 20)
                (filename ""))))
             ((value (Lit (Int 10)))
              (loc
@@ -1054,23 +1263,41 @@ let%expect_test "left associativity: subtraction" =
   parse_and_show "val _ = 10 - 5 - 2";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Binop Sub
+        (App
          ((value
-           (Binop Sub
-            ((value (Lit (Int 10)))
+           (App
+            ((value (Var -))
              (loc
-              ((line_start 1) (col_start 8) (line_end 1) (col_end 10)
+              ((line_start 1) (col_start 15) (line_end 1) (col_end 16)
                (filename ""))))
-            ((value (Lit (Int 5)))
+            ((value
+              (App
+               ((value
+                 (App
+                  ((value (Var -))
+                   (loc
+                    ((line_start 1) (col_start 11) (line_end 1) (col_end 12)
+                     (filename ""))))
+                  ((value (Lit (Int 10)))
+                   (loc
+                    ((line_start 1) (col_start 8) (line_end 1) (col_end 10)
+                     (filename ""))))))
+                (loc
+                 ((line_start 1) (col_start 8) (line_end 1) (col_end 12)
+                  (filename ""))))
+               ((value (Lit (Int 5)))
+                (loc
+                 ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+                  (filename ""))))))
              (loc
-              ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+              ((line_start 1) (col_start 8) (line_end 1) (col_end 14)
                (filename ""))))))
           (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 14) (filename ""))))
+           ((line_start 1) (col_start 8) (line_end 1) (col_end 16) (filename ""))))
          ((value (Lit (Int 2)))
           (loc
            ((line_start 1) (col_start 17) (line_end 1) (col_end 18)
@@ -1083,19 +1310,37 @@ let%expect_test "right associativity: logical and" =
   parse_and_show "val _ = a && b && c";
   [%expect {|
     ((Val
-      ((value Wild)
+      ((value Any)
        (loc
         ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Binop And
-         ((value (Var a))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 9) (filename ""))))
+        (App
          ((value
-           (Binop And
-            ((value (Var b))
+           (App
+            ((value (Var &&))
              (loc
-              ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+              ((line_start 1) (col_start 10) (line_end 1) (col_end 12)
+               (filename ""))))
+            ((value (Var a))
+             (loc
+              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+               (filename ""))))))
+          (loc
+           ((line_start 1) (col_start 8) (line_end 1) (col_end 12) (filename ""))))
+         ((value
+           (App
+            ((value
+              (App
+               ((value (Var &&))
+                (loc
+                 ((line_start 1) (col_start 15) (line_end 1) (col_end 17)
+                  (filename ""))))
+               ((value (Var b))
+                (loc
+                 ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+                  (filename ""))))))
+             (loc
+              ((line_start 1) (col_start 13) (line_end 1) (col_end 17)
                (filename ""))))
             ((value (Var c))
              (loc
@@ -1142,7 +1387,7 @@ let%expect_test "recursive type" =
         ((type_name list) (type_params ('a))
          (constructors
           (((con_name Nil) (con_arg ()))
-           ((con_name Cons) (con_arg ((Tuple ((Var 'a) (App ((Var 'a)) list))))))))))
+           ((con_name Cons) (con_arg ((Tuple ((Var 'a) (Con list ((Var 'a))))))))))))
        (loc
         ((line_start 1) (col_start 5) (line_end 1) (col_end 41) (filename "")))))) |}]
 ;;
@@ -1186,10 +1431,19 @@ let%expect_test "top-level recursive val" =
          ((value
            (If
             ((value
-              (Binop Int_eq
-               ((value (Var n))
+              (App
+               ((value
+                 (App
+                  ((value (Var =))
+                   (loc
+                    ((line_start 1) (col_start 34) (line_end 1) (col_end 35)
+                     (filename ""))))
+                  ((value (Var n))
+                   (loc
+                    ((line_start 1) (col_start 32) (line_end 1) (col_end 33)
+                     (filename ""))))))
                 (loc
-                 ((line_start 1) (col_start 32) (line_end 1) (col_end 33)
+                 ((line_start 1) (col_start 32) (line_end 1) (col_end 35)
                   (filename ""))))
                ((value (Lit (Int 0)))
                 (loc
@@ -1203,10 +1457,19 @@ let%expect_test "top-level recursive val" =
               ((line_start 1) (col_start 43) (line_end 1) (col_end 44)
                (filename ""))))
             ((value
-              (Binop Mul
-               ((value (Var n))
+              (App
+               ((value
+                 (App
+                  ((value (Var *))
+                   (loc
+                    ((line_start 1) (col_start 52) (line_end 1) (col_end 53)
+                     (filename ""))))
+                  ((value (Var n))
+                   (loc
+                    ((line_start 1) (col_start 50) (line_end 1) (col_end 51)
+                     (filename ""))))))
                 (loc
-                 ((line_start 1) (col_start 50) (line_end 1) (col_end 51)
+                 ((line_start 1) (col_start 50) (line_end 1) (col_end 53)
                   (filename ""))))
                ((value
                  (App
@@ -1215,10 +1478,19 @@ let%expect_test "top-level recursive val" =
                     ((line_start 1) (col_start 54) (line_end 1) (col_end 63)
                      (filename ""))))
                   ((value
-                    (Binop Sub
-                     ((value (Var n))
+                    (App
+                     ((value
+                       (App
+                        ((value (Var -))
+                         (loc
+                          ((line_start 1) (col_start 67) (line_end 1)
+                           (col_end 68) (filename ""))))
+                        ((value (Var n))
+                         (loc
+                          ((line_start 1) (col_start 65) (line_end 1)
+                           (col_end 66) (filename ""))))))
                       (loc
-                       ((line_start 1) (col_start 65) (line_end 1) (col_end 66)
+                       ((line_start 1) (col_start 65) (line_end 1) (col_end 68)
                         (filename ""))))
                      ((value (Lit (Int 1)))
                       (loc
@@ -1353,7 +1625,7 @@ val rec length = fun lst ->
         ((type_name list) (type_params ('a))
          (constructors
           (((con_name Nil) (con_arg ()))
-           ((con_name Cons) (con_arg ((Tuple ((Var 'a) (App ((Var 'a)) list))))))))))
+           ((con_name Cons) (con_arg ((Tuple ((Var 'a) (Con list ((Var 'a))))))))))))
        (loc
         ((line_start 2) (col_start 5) (line_end 2) (col_end 41) (filename "")))))
      (Val_rec map ()
@@ -1482,7 +1754,7 @@ val rec length = fun lst ->
                 (Con Cons
                  (((value
                     (Tuple
-                     (((value Wild)
+                     (((value Any)
                        (loc
                         ((line_start 13) (col_start 10) (line_end 13)
                          (col_end 11) (filename ""))))
@@ -1497,10 +1769,19 @@ val rec length = fun lst ->
                 ((line_start 13) (col_start 4) (line_end 13) (col_end 16)
                  (filename ""))))
               ((value
-                (Binop Add
-                 ((value (Lit (Int 1)))
+                (App
+                 ((value
+                   (App
+                    ((value (Var +))
+                     (loc
+                      ((line_start 13) (col_start 22) (line_end 13) (col_end 23)
+                       (filename ""))))
+                    ((value (Lit (Int 1)))
+                     (loc
+                      ((line_start 13) (col_start 20) (line_end 13) (col_end 21)
+                       (filename ""))))))
                   (loc
-                   ((line_start 13) (col_start 20) (line_end 13) (col_end 21)
+                   ((line_start 13) (col_start 20) (line_end 13) (col_end 23)
                     (filename ""))))
                  ((value
                    (App

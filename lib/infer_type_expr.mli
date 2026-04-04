@@ -1,0 +1,9 @@
+(** Convert source type expressions to internal types *)
+
+(** Collect free type variables from a type expression, creating fresh
+    unification variables for each unique type variable name. *)
+val collect_tvars_from_type_expr : Ast.type_expr -> (string * Types.ty) list
+
+(** Convert a source type expression to an internal type,
+    using a mapping from type variable names to type variables *)
+val type_expr_to_ty : Type_env.t -> (string * Types.ty) list -> Ast.type_expr -> Types.ty
