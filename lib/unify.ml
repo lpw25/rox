@@ -13,20 +13,18 @@ let rec occurs (tvar : Types.type_var) ty =
   | Types.Tuple ts -> List.exists (occurs tvar) ts
 ;;
 
-(** Update levels of type variables for let-polymorphism *)
+exception Scope_escape of Ident.type_ident
+
+(** Update levels of type variables for let-polymorphism.
+    Also checks that type constructor identifiers do not escape their scope. *)
 let rec update_level target_level ty =
   let ty = Types.repr ty in
   match ty with
   | Types.Var tvar when tvar.level > target_level -> tvar.level <- target_level
   | Types.Var _ -> ()
   | Types.Univar _ -> ()
-  | Types.Constr (_, args) ->
-    (* CR: The identifiers of constructors should have a [scope] that
-       represents their position in the environment (essentially it is
-       the level of the environment at the point they are defined). We
-       should be checking here that the scope of the identifier is still
-       earlier than the [target_level] so that type identifiers do not
-       escape their scope. *)
+  | Types.Constr (id, args) ->
+    if Ident.scope id > target_level then raise (Scope_escape id);
     List.iter (update_level target_level) args
   | Types.Arrow (t1, t2) ->
     update_level target_level t1;
@@ -44,7 +42,10 @@ let rec unify t1 t2 =
     if occurs tv t
     then raise (Unification_error (t1, t2, "Occurs check failed (infinite type)"))
     else (
-      update_level tv.level t;
+      (try update_level tv.level t with
+       | Scope_escape id ->
+         raise (Unification_error (t1, t2,
+           Printf.sprintf "Type %s escapes its scope" (Ident.name id))));
       tv.binding <- Some t)
   | Types.Univar uv1, Types.Univar uv2 when uv1.uid = uv2.uid -> ()
   | Types.Univar _, _ | _, Types.Univar _ ->
@@ -68,13 +69,13 @@ let rec unify t1 t2 =
 (** Generalize a type into a type scheme.
     Walks the type and replaces unification variables with level > [level]
     with universal variables, using marking to avoid duplicates. *)
-let generalize level ty =
+let generalize env ty =
   let ty = Types.repr ty in
   let quantified = ref [] in
   let rec walk ty =
     let ty = Types.repr ty in
     match ty with
-    | Types.Var tvar when tvar.level > level ->
+    | Types.Var tvar when not (Env.bound_variable tvar env) ->
       let uv = { Types.uid = tvar.id; subst = None } in
       tvar.binding <- Some (Types.Univar uv);
       quantified := uv :: !quantified
@@ -90,11 +91,11 @@ let generalize level ty =
 
 (** Instantiate a type scheme with fresh type variables.
     Uses the [subst] field on univars to avoid building an association list. *)
-let instantiate scheme =
+let instantiate env scheme =
   if scheme.Types.quantified = [] then scheme.body
   else begin
     List.iter (fun (uv : Types.univar) ->
-      uv.subst <- Some (Types.fresh_var ())
+      uv.subst <- Some (Env.fresh_var env)
     ) scheme.quantified;
     let rec copy ty =
       match ty with
@@ -123,22 +124,4 @@ let instantiate scheme =
     List.iter (fun (uv : Types.univar) -> uv.subst <- None) scheme.quantified;
     result
   end
-;;
-
-(** Check if two types are equal (after following bindings) *)
-let rec equal_types t1 t2 =
-  let t1 = Types.repr t1 in
-  let t2 = Types.repr t2 in
-  match t1, t2 with
-  | Types.Var tv1, Types.Var tv2 -> tv1.id = tv2.id
-  | Types.Univar uv1, Types.Univar uv2 -> uv1.uid = uv2.uid
-  | Types.Constr (id1, args1), Types.Constr (id2, args2) ->
-    Ident.equal id1 id2
-    && List.length args1 = List.length args2
-    && List.for_all2 equal_types args1 args2
-  | Types.Arrow (a1, r1), Types.Arrow (a2, r2) ->
-    equal_types a1 a2 && equal_types r1 r2
-  | Types.Tuple ts1, Types.Tuple ts2 ->
-    List.length ts1 = List.length ts2 && List.for_all2 equal_types ts1 ts2
-  | _ -> false
 ;;

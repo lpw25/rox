@@ -20,12 +20,6 @@ type 'a located =
   }
 [@@deriving sexp, compare]
 
-(** Helper to create located values *)
-val locate : loc:location -> 'a -> 'a located
-
-(** Helper to create located values with dummy location *)
-val locate_dummy : 'a -> 'a located
-
 (** Type expressions as written in source code *)
 type type_expr =
   | Var of string

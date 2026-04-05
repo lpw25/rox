@@ -9,14 +9,14 @@ let make_type_id name =
   match Hashtbl.find_opt type_id_table name with
   | Some id -> id
   | None ->
-    let id = Ident.create_type name in
+    let id = Ident.create_type ~scope:0 name in
     Hashtbl.add type_id_table name id;
     id
 ;;
 
-(* Reset type variable counter before each test for consistent naming *)
+(* Create fresh type variables at level 0 for testing *)
 let fresh_tvar () =
-  Types.fresh_var ()
+  Types.fresh_var 0
 ;;
 
 (*Helper to run unification and show result *)
@@ -372,4 +372,21 @@ let%expect_test "unify pair type" =
     Unified successfully
     t1 = int * bool
     t2 = int * bool |}]
+;;
+
+(* Test scope escape *)
+let%expect_test "scope escape: type escapes its definition scope" =
+  let env = Env.empty in
+  (* Create a type variable at the outer level *)
+  let tv = Env.fresh_var env in
+  (* Add a type definition -- this bumps the level, giving it a higher scope *)
+  let (type_info, _env) =
+    Env.add_type { type_ident = "local"; type_params = []; type_kind = Abstract } env
+  in
+  let local_ty = Types.Constr (type_info.type_ident, []) in
+  (* Unifying should fail: the type's scope is higher than the variable's level *)
+  test_unify tv local_ty;
+  [%expect {|
+    Unification error: Type local escapes its scope
+    Cannot unify 'a with local |}]
 ;;

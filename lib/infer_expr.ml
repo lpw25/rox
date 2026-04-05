@@ -13,8 +13,8 @@ let rec is_value (e : Ast.expr) =
 (** Add pattern bindings to the environment *)
 let add_pattern_bindings env bindings =
   List.fold_left
-    (fun env (info : string Type_env.value_info) ->
-      let (_resolved, env) = Type_env.add_value info env in
+    (fun env (info : string Env.value_info) ->
+      let (_resolved, env) = Env.add_value info env in
       env)
     env bindings
 ;;
@@ -24,8 +24,8 @@ let rec infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
   let loc = expr.loc in
   match expr.value with
   | Var name ->
-    (match Type_env.lookup_value name env with
-     | Some info -> Unify.instantiate info.value_scheme
+    (match Env.lookup_value name env with
+     | Some info -> Unify.instantiate env info.value_scheme
      | None -> Infer_error.type_error loc (Printf.sprintf "Undefined variable: %s" name))
   | Lit (Int _) -> Infer_pattern.lookup_type_by_name env "int"
   | Lit (Bool _) -> Infer_pattern.lookup_type_by_name env "bool"
@@ -38,7 +38,7 @@ let rec infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
   | App (func, arg) ->
     let func_ty = infer_expr env func in
     let arg_ty = infer_expr env arg in
-    let result_ty = Types.fresh_var () in
+    let result_ty = Env.fresh_var env in
     (try Unify.unify func_ty (Types.Arrow (arg_ty, result_ty)) with
      | Unify.Unification_error (_ty1, _ty2, msg) ->
        if String.length msg > 0 && msg.[0] = 'O' (* Occurs check *)
@@ -57,35 +57,34 @@ let rec infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
       | [] -> e1
       | _ -> Infer_type_decl.desugar_fun_params params e1
     in
-    Types.enter_level ();
-    let e1_ty = infer_expr env e1 in
-    Types.exit_level ();
+    let inner_env = Env.enter_level env in
+    let e1_ty = infer_expr inner_env e1 in
     let can_generalize = is_value e1.Ast.value in
     let env' =
       match pat.Ast.value with
       | Ast.Var name ->
         let scheme =
           if can_generalize
-          then Unify.generalize (Types.get_current_level ()) e1_ty
+          then Unify.generalize env e1_ty
           else { Types.quantified = []; body = e1_ty }
         in
         let (_info, env) =
-          Type_env.add_value { value_ident = name; value_scheme = scheme } env
+          Env.add_value { value_ident = name; value_scheme = scheme } env
         in
         env
       | _ ->
         let (pat_ty, bindings) = Infer_pattern.infer_pattern env pat in
         unify_expr loc pat_ty e1_ty;
         List.fold_left
-          (fun env (info : string Type_env.value_info) ->
+          (fun env (info : string Env.value_info) ->
             let ty = info.value_scheme.body in
             let binding_scheme =
               if can_generalize
-              then Unify.generalize (Types.get_current_level ()) ty
+              then Unify.generalize env ty
               else { Types.quantified = []; body = ty }
             in
             let (_resolved, env) =
-              Type_env.add_value
+              Env.add_value
                 { value_ident = info.value_ident; value_scheme = binding_scheme }
                 env
             in
@@ -99,33 +98,32 @@ let rec infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
       | [] -> e1
       | _ -> Infer_type_decl.desugar_fun_params params e1
     in
-    let tv = Types.fresh_var () in
+    let tv = Env.fresh_var env in
     let (rec_info, env') =
-      Type_env.add_value
+      Env.add_value
         { value_ident = name; value_scheme = { Types.quantified = []; body = tv } }
         env
     in
-    Types.enter_level ();
-    let e1_ty = infer_expr env' e1 in
-    Types.exit_level ();
+    let inner_env = Env.enter_level env' in
+    let e1_ty = infer_expr inner_env e1 in
     unify_expr loc tv e1_ty;
     let gen_scheme =
       if is_value e1.value
-      then Unify.generalize (Types.get_current_level ()) tv
+      then Unify.generalize env tv
       else { Types.quantified = []; body = tv }
     in
     let env'' =
-      Type_env.set_value { value_ident = rec_info.value_ident; value_scheme = gen_scheme } env
+      Env.set_value { value_ident = rec_info.value_ident; value_scheme = gen_scheme } env
     in
     infer_expr env'' e2
   | Tuple es ->
     let tys = List.map (infer_expr env) es in
     Types.Tuple tys
   | Con (name, arg) ->
-    (match Type_env.lookup_constructor name env with
+    (match Env.lookup_constructor name env with
      | None -> Infer_error.type_error loc (Printf.sprintf "Undefined constructor: %s" name)
      | Some con_info ->
-       let (fresh_arg, fresh_result) = Infer_pattern.instantiate_constructor con_info in
+       let (fresh_arg, fresh_result) = Infer_pattern.instantiate_constructor env con_info in
        (match fresh_arg, arg with
         | None, None -> fresh_result
         | Some fa, Some arg_expr ->
@@ -136,7 +134,7 @@ let rec infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
           Infer_error.type_error loc (Printf.sprintf "Constructor %s does not take an argument" name)
         | Some _, None ->
           (* Return as a function type *)
-          Unify.instantiate con_info.con_scheme))
+          Unify.instantiate env con_info.con_scheme))
   | If (cond, then_e, else_e) ->
     let cond_ty = infer_expr env cond in
     let bool_ty = Infer_pattern.lookup_type_by_name env "bool" in
@@ -150,13 +148,13 @@ let rec infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
     then_ty
   | Constraint (e, te) ->
     let ty = infer_expr env e in
-    let tvar_map = Infer_type_expr.collect_tvars_from_type_expr te in
+    let tvar_map = Infer_type_expr.collect_tvars_from_type_expr env te in
     let expected = Infer_type_expr.type_expr_to_ty env tvar_map te in
     unify_expr loc ty expected;
     ty
   | Match (scrutinee, cases) ->
     let scrut_ty = infer_expr env scrutinee in
-    let result_ty = Types.fresh_var () in
+    let result_ty = Env.fresh_var env in
     List.iter (fun (pat, body) ->
       let (pat_ty, bindings) = Infer_pattern.infer_pattern env pat in
       (try Unify.unify scrut_ty pat_ty with
@@ -175,7 +173,7 @@ and unify_expr loc t1 t2 =
       msg (Print.string_of_ty ty1) (Print.string_of_ty ty2))
 
 and lookup_binding_ty name bindings default_ty =
-  match List.find_opt (fun (info : string Type_env.value_info) -> info.value_ident = name) bindings with
+  match List.find_opt (fun (info : string Env.value_info) -> info.value_ident = name) bindings with
   | Some info -> info.value_scheme.body
   | None -> default_ty
 ;;

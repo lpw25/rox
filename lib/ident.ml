@@ -4,6 +4,7 @@
 type 'a t =
   { name : string (** Original name from source *)
   ; stamp : int (** Unique stamp *)
+  ; scope : int (** Scope level (environment level at definition time) *)
   ; namespace : 'a (** Phantom type for namespace *)
   }
 [@@deriving sexp, compare]
@@ -31,24 +32,24 @@ let reset_counters () =
 ;;
 
 (** Create a fresh value identifier *)
-let create_value name =
+let create_value ~scope name =
   let stamp = !value_counter in
   incr value_counter;
-  { name; stamp; namespace = Value_namespace }
+  { name; stamp; scope; namespace = Value_namespace }
 ;;
 
 (** Create a fresh type identifier *)
-let create_type name =
+let create_type ~scope name =
   let stamp = !type_counter in
   incr type_counter;
-  { name; stamp; namespace = Type_namespace }
+  { name; stamp; scope; namespace = Type_namespace }
 ;;
 
 (** Create a fresh constructor identifier *)
-let create_constructor name =
+let create_constructor ~scope name =
   let stamp = !constructor_counter in
   incr constructor_counter;
-  { name; stamp; namespace = Constructor_namespace }
+  { name; stamp; scope; namespace = Constructor_namespace }
 ;;
 
 (** Get the name of an identifier *)
@@ -57,14 +58,11 @@ let name t = t.name
 (** Get the stamp of an identifier *)
 let stamp t = t.stamp
 
-(** String representation for debugging *)
-let to_string t = Printf.sprintf "%s/%d" t.name t.stamp
+(** Get the scope of an identifier *)
+let scope t = t.scope
 
 (** Compare identifiers by stamp (for use in maps/sets) *)
 let equal t1 t2 = t1.stamp = t2.stamp
-
-(** Hash function for identifiers *)
-let hash t = Hashtbl.hash t.stamp
 ;;
 
 module Map = struct

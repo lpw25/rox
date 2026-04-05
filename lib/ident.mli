@@ -4,6 +4,7 @@
 type 'a t =
   { name : string
   ; stamp : int
+  ; scope : int
   ; namespace : 'a
   }
 [@@deriving sexp, compare]
@@ -22,28 +23,22 @@ type constructor_ident = constructor_namespace t [@@deriving sexp, compare]
 val reset_counters : unit -> unit
 
 (** Create a fresh value identifier *)
-val create_value : string -> value_ident
+val create_value : scope:int -> string -> value_ident
 
 (** Create a fresh type identifier *)
-val create_type : string -> type_ident
+val create_type : scope:int -> string -> type_ident
 
 (** Create a fresh constructor identifier *)
-val create_constructor : string -> constructor_ident
+val create_constructor : scope:int -> string -> constructor_ident
 
 (** Get the name of an identifier *)
 val name : 'a t -> string
 
-(** Get the stamp of an identifier *)
-val stamp : 'a t -> int
-
-(** String representation for debugging *)
-val to_string : 'a t -> string
+(** Get the scope of an identifier *)
+val scope : 'a t -> int
 
 (** Compare identifiers by stamp *)
 val equal : 'a t -> 'b t -> bool
-
-(** Hash function for identifiers *)
-val hash : 'a t -> int
 
 type 'a ident := 'a t
 

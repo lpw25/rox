@@ -2,13 +2,13 @@
 
 (** Collect free type variables from a type expression, creating fresh
     unification variables for each unique type variable name. *)
-let collect_tvars_from_type_expr te =
+let collect_tvars_from_type_expr env te =
   let tvars = ref [] in
   let rec walk (te : Ast.type_expr) =
     match te with
     | Var name ->
       if not (List.mem_assoc name !tvars) then
-        tvars := (name, Types.fresh_var ()) :: !tvars
+        tvars := (name, Env.fresh_var env) :: !tvars
     | Con (_, args) -> List.iter walk args
     | Arrow (t1, t2) -> walk t1; walk t2
     | Tuple ts -> List.iter walk ts
@@ -26,7 +26,7 @@ let rec type_expr_to_ty env tvar_map (te : Ast.type_expr) =
      | Some tv -> tv
      | None -> Infer_error.type_error Ast.dummy_loc (Printf.sprintf "Unbound type variable %s" name))
   | Con (name, args) ->
-    (match Type_env.lookup_type name env with
+    (match Env.lookup_type name env with
      | Some info ->
        Types.Constr (info.type_ident, List.map (type_expr_to_ty env tvar_map) args)
      | None -> Infer_error.type_error Ast.dummy_loc (Printf.sprintf "Unbound type %s" name))

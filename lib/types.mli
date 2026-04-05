@@ -32,23 +32,8 @@ type scheme =
 (** Reset the type variable counter (for testing) *)
 val reset_type_var_counter : unit -> unit
 
-(** Reset the level (for testing) *)
-val reset_level : unit -> unit
-
-(** Enter a new level (for let-polymorphism) *)
-val enter_level : unit -> unit
-
-(** Exit a level (for let-polymorphism) *)
-val exit_level : unit -> unit
-
-(** Get the current level *)
-val get_current_level : unit -> int
-
-(** Create a fresh type variable *)
-val fresh_var : unit -> ty
-
-(** Create multiple fresh type variables *)
-val fresh_vars : int -> ty list
+(** Create a fresh type variable at the given level *)
+val fresh_var : int -> ty
 
 (** Follow type variable bindings to the representative *)
 val repr : ty -> ty

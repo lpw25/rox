@@ -22,12 +22,6 @@ type 'a located =
   }
 [@@deriving sexp, compare]
 
-(** Helper to create located values *)
-let locate ~loc value = { value; loc }
-
-(** Helper to create located values with dummy location *)
-let locate_dummy value = { value; loc = dummy_loc }
-
 (** Type expressions as written in source code *)
 type type_expr =
   | Var of string (** Type variable: 'a *)

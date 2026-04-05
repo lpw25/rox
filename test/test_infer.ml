@@ -10,7 +10,7 @@ let type_check_and_show str =
     let program = Parser.program Lexer.token lexbuf in
     let env = Infer_program.infer_program program in
     Printf.printf "Type-checking succeeded\n";
-    Type_env.print_env env
+    Env.print_env env
   with
   | Infer_error.Type_error (loc, msg) ->
     Printf.printf "Type error at line %d, col %d: %s\n" loc.Ast.line_start loc.Ast.col_start msg
