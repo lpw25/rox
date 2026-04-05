@@ -2,8 +2,8 @@
 
 exception Unification_error of Types.ty * Types.ty * string
 
-(** Unify two types *)
-val unify : Types.ty -> Types.ty -> unit
+(** Unify two types, expanding type aliases as needed *)
+val unify : Env.t -> Types.ty -> Types.ty -> unit
 
 (** Generalize a type into a type scheme. Replaces unification variables
     not bound by the environment with universal variables. *)

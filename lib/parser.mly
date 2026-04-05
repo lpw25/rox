@@ -58,6 +58,7 @@ let make_binop startpos endpos op_startpos op_endpos op_name e1 e2 =
 %token <int> INT
 %token TRUE FALSE
 %token LET REC IN FUN MATCH WITH TYPE IF THEN ELSE OF VAL END
+%token EQUALEQUAL
 %token LPAREN RPAREN COMMA BAR ARROW EQUAL TIMES COLON
 %token PLUS MINUS DIV
 %token LT LE GT GE NEQ
@@ -107,12 +108,19 @@ located_type_decl:
 
 type_decl_body:
   | name = IDENT EQUAL cs = constructor_decls
-    { { type_name = name; type_params = []; constructors = cs } }
+    { { type_name = name; type_params = []; type_kind = Variant cs } }
   | tv = TVAR name = IDENT EQUAL cs = constructor_decls
-    { { type_name = name; type_params = [tv]; constructors = cs } }
+    { { type_name = name; type_params = [tv]; type_kind = Variant cs } }
   | LPAREN tvs = separated_nonempty_list(COMMA, TVAR) RPAREN
     name = IDENT EQUAL cs = constructor_decls
-    { { type_name = name; type_params = tvs; constructors = cs } }
+    { { type_name = name; type_params = tvs; type_kind = Variant cs } }
+  | name = IDENT EQUALEQUAL t = type_expr
+    { { type_name = name; type_params = []; type_kind = Alias t } }
+  | tv = TVAR name = IDENT EQUALEQUAL t = type_expr
+    { { type_name = name; type_params = [tv]; type_kind = Alias t } }
+  | LPAREN tvs = separated_nonempty_list(COMMA, TVAR) RPAREN
+    name = IDENT EQUALEQUAL t = type_expr
+    { { type_name = name; type_params = tvs; type_kind = Alias t } }
 
 (* Constructor declarations with optional leading BAR *)
 constructor_decls:

@@ -265,7 +265,8 @@ let%expect_test "arithmetic expression" =
 
 let%expect_test "tuple" =
   tokenize_and_show "(1, 2, 3)";
-  [%expect {|
+  [%expect
+    {|
     LPAREN
     INT(1)
     COMMA
@@ -312,16 +313,26 @@ let%expect_test "position tracking" =
   let _tok1 = Lexer.token lexbuf in
   let pos1 = lexbuf.Lexing.lex_curr_p in
   print_endline
-    (Printf.sprintf "Token 1: line %d, col %d" pos1.pos_lnum (pos1.pos_cnum - pos1.pos_bol));
+    (Printf.sprintf
+       "Token 1: line %d, col %d"
+       pos1.pos_lnum
+       (pos1.pos_cnum - pos1.pos_bol));
   let _tok2 = Lexer.token lexbuf in
   let pos2 = lexbuf.Lexing.lex_curr_p in
   print_endline
-    (Printf.sprintf "Token 2: line %d, col %d" pos2.pos_lnum (pos2.pos_cnum - pos2.pos_bol));
+    (Printf.sprintf
+       "Token 2: line %d, col %d"
+       pos2.pos_lnum
+       (pos2.pos_cnum - pos2.pos_bol));
   let _tok3 = Lexer.token lexbuf in
   let pos3 = lexbuf.Lexing.lex_curr_p in
   print_endline
-    (Printf.sprintf "Token 3: line %d, col %d" pos3.pos_lnum (pos3.pos_cnum - pos3.pos_bol));
-  [%expect {|
+    (Printf.sprintf
+       "Token 3: line %d, col %d"
+       pos3.pos_lnum
+       (pos3.pos_cnum - pos3.pos_bol));
+  [%expect
+    {|
     Token 1: line 1, col 3
     Token 2: line 2, col 2
     Token 3: line 3, col 1 |}]

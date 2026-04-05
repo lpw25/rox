@@ -42,8 +42,7 @@ type pattern =
   | Var of string (** Variable binding: x *)
   | Any (** Wildcard: _ *)
   | Lit of literal (** Literal pattern: 42, true *)
-  | Con of string * pattern located option
-      (** Constructor pattern: Some p, None *)
+  | Con of string * pattern located option (** Constructor pattern: Some p, None *)
   | Tuple of pattern located list (** Tuple pattern: (p1, p2, ...) *)
   | Constraint of pattern located * type_expr (** Type annotation: (p : t) *)
 [@@deriving sexp, compare]
@@ -55,15 +54,15 @@ type expr =
   | App of expr located * expr located (** Application: e1 e2 *)
   | Fun of pattern located * expr located (** Lambda: fun p -> e *)
   | Let of pattern located * pattern located list * expr located * expr located
-      (** Let binding: let p [p1 p2 ...] = e1 in e2 *)
+  (** Let binding: let p [p1 p2 ...] = e1 in e2 *)
   | Let_rec of string * pattern located list * expr located * expr located
-      (** Recursive let: let rec f [p1 p2 ...] = e1 in e2 *)
+  (** Recursive let: let rec f [p1 p2 ...] = e1 in e2 *)
   | Tuple of expr located list (** Tuple: (e1, e2, ...) *)
   | Con of string * expr located option (** Constructor: Some e, None *)
   | If of expr located * expr located * expr located
-      (** Conditional: if e1 then e2 else e3 *)
+  (** Conditional: if e1 then e2 else e3 *)
   | Match of expr located * (pattern located * expr located) list
-      (** Pattern match: match e with p1 -> e1 | p2 -> e2 *)
+  (** Pattern match: match e with p1 -> e1 | p2 -> e2 *)
   | Constraint of expr located * type_expr (** Type annotation: (e : t) *)
 [@@deriving sexp, compare]
 
@@ -74,27 +73,31 @@ type constructor_decl =
   }
 [@@deriving sexp, compare]
 
+(** The body of a type declaration *)
+type type_decl_kind =
+  | Variant of constructor_decl list (** Algebraic data type *)
+  | Alias of type_expr (** Type alias: type t == type_expr *)
+[@@deriving sexp, compare]
+
 (** Type declaration *)
 type type_decl =
   { type_name : string (** Type name *)
   ; type_params : string list (** Type parameters: ['a; 'b] *)
-  ; constructors : constructor_decl list (** List of constructors *)
+  ; type_kind : type_decl_kind (** Variant or alias *)
   }
 [@@deriving sexp, compare]
-(* CR: We should add support for type aliases too. They should have the
-   syntax type <type_params> t == <type_expression> using a double-equals
-   to distinguish them from non-alias type definitions. We should have
-   tests for them in the test suite too. *)
 
 (** Top-level declarations *)
 type declaration =
   | Type of type_decl located (** Type definition *)
   | Val of pattern located * expr located (** Value binding: val p = e *)
   | Val_fun of string * pattern located list * expr located
-      (** Function binding: val f x y = e *)
+  (** Function binding: val f x y = e *)
   | Val_rec of string * pattern located list * expr located
-      (** Recursive function: val rec f x y = e *)
+  (** Recursive function: val rec f x y = e *)
 [@@deriving sexp, compare]
+(* CR: The [Val] cases here should be merged into a single case, just as
+   the [Type] one has been. *)
 
 (** A program is a list of declarations *)
 type program = declaration list [@@deriving sexp, compare]

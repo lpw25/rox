@@ -11,16 +11,19 @@ type 'a t =
 
 (** Namespace markers *)
 type value_namespace = Value_namespace [@@deriving sexp, compare]
+
 type type_namespace = Type_namespace [@@deriving sexp, compare]
 type constructor_namespace = Constructor_namespace [@@deriving sexp, compare]
 
 (** Specific identifier types for each namespace *)
 type value_ident = value_namespace t [@@deriving sexp, compare]
+
 type type_ident = type_namespace t [@@deriving sexp, compare]
 type constructor_ident = constructor_namespace t [@@deriving sexp, compare]
 
 (** Global counters for generating unique stamps *)
 let value_counter = ref 0
+
 let type_counter = ref 0
 let constructor_counter = ref 0
 
@@ -63,22 +66,14 @@ let scope t = t.scope
 
 (** Compare identifiers by stamp (for use in maps/sets) *)
 let equal t1 t2 = t1.stamp = t2.stamp
-;;
 
 module Map = struct
-  module M = Map.Make(Int)
+  module M = Map.Make (Int)
 
   type 'a t = (string * 'a) M.t
 
   let empty = M.empty
-
-  let add ident value map =
-    M.add (stamp ident) (name ident, value) map
-
-  let find ident map =
-    snd (M.find (stamp ident) map)
-
-  let find_opt ident map =
-    Option.map snd (M.find_opt (stamp ident) map)
-
+  let add ident value map = M.add (stamp ident) (name ident, value) map
+  let find ident map = snd (M.find (stamp ident) map)
+  let find_opt ident map = Option.map snd (M.find_opt (stamp ident) map)
 end

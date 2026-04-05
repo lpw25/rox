@@ -3,19 +3,19 @@
 (** Create initial environment with built-in types and operations *)
 let initial_env () =
   let add_builtin_type name env =
-    let (info, env) =
+    let info, env =
       Env.add_type { type_ident = name; type_params = []; type_kind = Abstract } env
     in
-    (info.type_ident, env)
+    info.type_ident, env
   in
-  let (int_id, env) = add_builtin_type "int" Env.empty in
-  let (bool_id, env) = add_builtin_type "bool" env in
-  let (_unit_id, env) = add_builtin_type "unit" env in
-  let int_ty = Types.Constr (int_id, []) in
-  let bool_ty = Types.Constr (bool_id, []) in
+  let int_id, env = add_builtin_type "int" Env.empty in
+  let bool_id, env = add_builtin_type "bool" env in
+  let _unit_id, env = add_builtin_type "unit" env in
+  let int_ty = Types.constr int_id [] in
+  let bool_ty = Types.constr bool_id [] in
   let add_binop name ty env =
     let scheme = { Types.quantified = []; body = ty } in
-    let (_info, env) = Env.add_value { value_ident = name; value_scheme = scheme } env in
+    let _info, env = Env.add_value { value_ident = name; value_scheme = scheme } env in
     env
   in
   let int_binop = Types.Arrow (int_ty, Types.Arrow (int_ty, int_ty)) in

@@ -67,11 +67,17 @@ type constructor_decl =
   }
 [@@deriving sexp, compare]
 
+(** The body of a type declaration *)
+type type_decl_kind =
+  | Variant of constructor_decl list
+  | Alias of type_expr
+[@@deriving sexp, compare]
+
 (** Type declaration *)
 type type_decl =
   { type_name : string
   ; type_params : string list
-  ; constructors : constructor_decl list
+  ; type_kind : type_decl_kind
   }
 [@@deriving sexp, compare]
 

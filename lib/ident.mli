@@ -11,11 +11,13 @@ type 'a t =
 
 (** Namespace markers *)
 type value_namespace = Value_namespace [@@deriving sexp, compare]
+
 type type_namespace = Type_namespace [@@deriving sexp, compare]
 type constructor_namespace = Constructor_namespace [@@deriving sexp, compare]
 
 (** Specific identifier types for each namespace *)
 type value_ident = value_namespace t [@@deriving sexp, compare]
+
 type type_ident = type_namespace t [@@deriving sexp, compare]
 type constructor_ident = constructor_namespace t [@@deriving sexp, compare]
 

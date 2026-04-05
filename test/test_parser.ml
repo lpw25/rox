@@ -11,7 +11,9 @@ let parse_and_show str =
   with
   | Parser.Error ->
     let pos = Lexing.lexeme_start_p (Lexing.from_string str) in
-    Printf.printf "Parse error at line %d, column %d\n" pos.pos_lnum
+    Printf.printf
+      "Parse error at line %d, column %d\n"
+      pos.pos_lnum
       (pos.pos_cnum - pos.pos_bol)
   | Lexer.Lexer_error msg -> Printf.printf "Lexer error: %s\n" msg
 ;;
@@ -19,7 +21,8 @@ let parse_and_show str =
 (*Test literals *)
 let%expect_test "integer literal" =
   parse_and_show "val _ = 42";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -31,7 +34,8 @@ let%expect_test "integer literal" =
 
 let%expect_test "boolean literals" =
   parse_and_show "val _ = true";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -40,7 +44,8 @@ let%expect_test "boolean literals" =
        (loc
         ((line_start 1) (col_start 8) (line_end 1) (col_end 12) (filename "")))))) |}];
   parse_and_show "val _ = false";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -52,7 +57,8 @@ let%expect_test "boolean literals" =
 
 let%expect_test "unit literal" =
   parse_and_show "val _ = ()";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -65,7 +71,8 @@ let%expect_test "unit literal" =
 (*Test variables *)
 let%expect_test "variable reference" =
   parse_and_show "val _ = x";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -78,7 +85,8 @@ let%expect_test "variable reference" =
 (*Test function application *)
 let%expect_test "simple application" =
   parse_and_show "val _ = f x";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -98,7 +106,8 @@ let%expect_test "simple application" =
 
 let%expect_test "multiple application" =
   parse_and_show "val _ = f x y";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -127,7 +136,8 @@ let%expect_test "multiple application" =
 
 let%expect_test "application with parentheses" =
   parse_and_show "val _ = f (g x)";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -157,7 +167,8 @@ let%expect_test "application with parentheses" =
 (*Test lambda expressions *)
 let%expect_test "simple lambda" =
   parse_and_show "val _ = fun x -> x";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -178,7 +189,8 @@ let%expect_test "simple lambda" =
 
 let%expect_test "curried lambda" =
   parse_and_show "val _ = fun x -> fun y -> x";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -208,7 +220,8 @@ let%expect_test "curried lambda" =
 
 let%expect_test "lambda with tuple pattern" =
   parse_and_show "val _ = fun (x, y) -> x";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -239,7 +252,8 @@ let%expect_test "lambda with tuple pattern" =
 (*Test let bindings *)
 let%expect_test "simple let" =
   parse_and_show "val _ = let x = 42 in x";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -265,7 +279,8 @@ let%expect_test "simple let" =
 
 let%expect_test "let with function" =
   parse_and_show "val _ = let id = fun x -> x in id 42";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -308,8 +323,10 @@ let%expect_test "let with function" =
 ;;
 
 let%expect_test "recursive let" =
-  parse_and_show "val _ = let rec fact = fun n -> if n = 0 then 1 else n * fact (n - 1) end in fact 5";
-  [%expect {|
+  parse_and_show
+    "val _ = let rec fact = fun n -> if n = 0 then 1 else n * fact (n - 1) end in fact 5";
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -425,7 +442,8 @@ let%expect_test "recursive let" =
 (*Test tuples *)
 let%expect_test "pair" =
   parse_and_show "val _ = (1, 2)";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -446,7 +464,8 @@ let%expect_test "pair" =
 
 let%expect_test "triple" =
   parse_and_show "val _ = (1, 2, 3)";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -471,7 +490,8 @@ let%expect_test "triple" =
 
 let%expect_test "nested tuples" =
   parse_and_show "val _ = ((1, 2), (3, 4))";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -511,7 +531,8 @@ let%expect_test "nested tuples" =
 (*Test constructors *)
 let%expect_test "nullary constructor" =
   parse_and_show "val _ = None";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -523,7 +544,8 @@ let%expect_test "nullary constructor" =
 
 let%expect_test "constructor with argument" =
   parse_and_show "val _ = Some 42";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -543,7 +565,8 @@ let%expect_test "constructor with argument" =
 
 let%expect_test "constructor application chain" =
   parse_and_show "val _ = Cons (1, Cons (2, Nil))";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -591,7 +614,8 @@ let%expect_test "constructor application chain" =
 (*Test conditionals *)
 let%expect_test "if expression" =
   parse_and_show "val _ = if true then 1 else 0 end";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -616,7 +640,8 @@ let%expect_test "if expression" =
 
 let%expect_test "nested if" =
   parse_and_show "val _ = if x then if y then 1 else 2 end else 3 end";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -655,7 +680,8 @@ let%expect_test "nested if" =
 (*Test pattern matching *)
 let%expect_test "simple match" =
   parse_and_show "val _ = match x with | None -> 0 | Some y -> y end";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -693,7 +719,8 @@ let%expect_test "simple match" =
 
 let%expect_test "match on tuple" =
   parse_and_show "val _ = match pair with | (x, y) -> x + y end";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -745,7 +772,8 @@ let%expect_test "match on tuple" =
 
 let%expect_test "match on literal" =
   parse_and_show "val _ = match n with | 0 -> true | _ -> false end";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -779,7 +807,8 @@ let%expect_test "match on literal" =
 (*Test binary operators *)
 let%expect_test "arithmetic operators" =
   parse_and_show "val _ = 1 + 2";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -805,7 +834,8 @@ let%expect_test "arithmetic operators" =
        (loc
         ((line_start 1) (col_start 8) (line_end 1) (col_end 13) (filename "")))))) |}];
   parse_and_show "val _ = 3 - 4";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -831,7 +861,8 @@ let%expect_test "arithmetic operators" =
        (loc
         ((line_start 1) (col_start 8) (line_end 1) (col_end 13) (filename "")))))) |}];
   parse_and_show "val _ = 5 * 6";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -857,7 +888,8 @@ let%expect_test "arithmetic operators" =
        (loc
         ((line_start 1) (col_start 8) (line_end 1) (col_end 13) (filename "")))))) |}];
   parse_and_show "val _ = 7 / 8";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -886,7 +918,8 @@ let%expect_test "arithmetic operators" =
 
 let%expect_test "comparison operators" =
   parse_and_show "val _ = x = y";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -912,7 +945,8 @@ let%expect_test "comparison operators" =
        (loc
         ((line_start 1) (col_start 8) (line_end 1) (col_end 13) (filename "")))))) |}];
   parse_and_show "val _ = x <> y";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -938,7 +972,8 @@ let%expect_test "comparison operators" =
        (loc
         ((line_start 1) (col_start 8) (line_end 1) (col_end 14) (filename "")))))) |}];
   parse_and_show "val _ = x < y";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -964,7 +999,8 @@ let%expect_test "comparison operators" =
        (loc
         ((line_start 1) (col_start 8) (line_end 1) (col_end 13) (filename "")))))) |}];
   parse_and_show "val _ = x <= y";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -990,7 +1026,8 @@ let%expect_test "comparison operators" =
        (loc
         ((line_start 1) (col_start 8) (line_end 1) (col_end 14) (filename "")))))) |}];
   parse_and_show "val _ = x > y";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -1016,7 +1053,8 @@ let%expect_test "comparison operators" =
        (loc
         ((line_start 1) (col_start 8) (line_end 1) (col_end 13) (filename "")))))) |}];
   parse_and_show "val _ = x >= y";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -1045,7 +1083,8 @@ let%expect_test "comparison operators" =
 
 let%expect_test "logical operators" =
   parse_and_show "val _ = true && false";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -1071,7 +1110,8 @@ let%expect_test "logical operators" =
        (loc
         ((line_start 1) (col_start 8) (line_end 1) (col_end 21) (filename "")))))) |}];
   parse_and_show "val _ = true || false";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -1101,7 +1141,8 @@ let%expect_test "logical operators" =
 (*Test operator precedence *)
 let%expect_test "precedence: multiplication before addition" =
   parse_and_show "val _ = 1 + 2 * 3";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -1148,7 +1189,8 @@ let%expect_test "precedence: multiplication before addition" =
 
 let%expect_test "precedence: parentheses override" =
   parse_and_show "val _ = (1 + 2) * 3";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -1195,7 +1237,8 @@ let%expect_test "precedence: parentheses override" =
 
 let%expect_test "precedence: comparison before logical" =
   parse_and_show "val _ = x > 0 && y < 10";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -1261,7 +1304,8 @@ let%expect_test "precedence: comparison before logical" =
 (*Test associativity *)
 let%expect_test "left associativity: subtraction" =
   parse_and_show "val _ = 10 - 5 - 2";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -1308,7 +1352,8 @@ let%expect_test "left associativity: subtraction" =
 
 let%expect_test "right associativity: logical and" =
   parse_and_show "val _ = a && b && c";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value Any)
        (loc
@@ -1356,51 +1401,61 @@ let%expect_test "right associativity: logical and" =
 (*Test type declarations *)
 let%expect_test "simple enum type" =
   parse_and_show "type color = Red | Green | Blue";
-  [%expect {|
+  [%expect
+    {|
     ((Type
       ((value
         ((type_name color) (type_params ())
-         (constructors
-          (((con_name Red) (con_arg ())) ((con_name Green) (con_arg ()))
-           ((con_name Blue) (con_arg ()))))))
+         (type_kind
+          (Variant
+           (((con_name Red) (con_arg ())) ((con_name Green) (con_arg ()))
+            ((con_name Blue) (con_arg ())))))))
        (loc
         ((line_start 1) (col_start 5) (line_end 1) (col_end 31) (filename "")))))) |}]
 ;;
 
 let%expect_test "parameterized type" =
   parse_and_show "type 'a option = None | Some of 'a";
-  [%expect {|
+  [%expect
+    {|
     ((Type
       ((value
         ((type_name option) (type_params ('a))
-         (constructors
-          (((con_name None) (con_arg ())) ((con_name Some) (con_arg ((Var 'a))))))))
+         (type_kind
+          (Variant
+           (((con_name None) (con_arg ()))
+            ((con_name Some) (con_arg ((Var 'a)))))))))
        (loc
         ((line_start 1) (col_start 5) (line_end 1) (col_end 34) (filename "")))))) |}]
 ;;
 
 let%expect_test "recursive type" =
   parse_and_show "type 'a list = Nil | Cons of 'a * 'a list";
-  [%expect {|
+  [%expect
+    {|
     ((Type
       ((value
         ((type_name list) (type_params ('a))
-         (constructors
-          (((con_name Nil) (con_arg ()))
-           ((con_name Cons) (con_arg ((Tuple ((Var 'a) (Con list ((Var 'a))))))))))))
+         (type_kind
+          (Variant
+           (((con_name Nil) (con_arg ()))
+            ((con_name Cons)
+             (con_arg ((Tuple ((Var 'a) (Con list ((Var 'a)))))))))))))
        (loc
         ((line_start 1) (col_start 5) (line_end 1) (col_end 41) (filename "")))))) |}]
 ;;
 
 let%expect_test "multi-parameter type" =
   parse_and_show "type ('a, 'b) result = Ok of 'a | Error of 'b";
-  [%expect {|
+  [%expect
+    {|
     ((Type
       ((value
         ((type_name result) (type_params ('a 'b))
-         (constructors
-          (((con_name Ok) (con_arg ((Var 'a))))
-           ((con_name Error) (con_arg ((Var 'b))))))))
+         (type_kind
+          (Variant
+           (((con_name Ok) (con_arg ((Var 'a))))
+            ((con_name Error) (con_arg ((Var 'b)))))))))
        (loc
         ((line_start 1) (col_start 5) (line_end 1) (col_end 45) (filename "")))))) |}]
 ;;
@@ -1408,7 +1463,8 @@ let%expect_test "multi-parameter type" =
 (*Test top-level declarations *)
 let%expect_test "top-level val" =
   parse_and_show "val x = 42";
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value (Var x))
        (loc
@@ -1419,8 +1475,10 @@ let%expect_test "top-level val" =
 ;;
 
 let%expect_test "top-level recursive val" =
-  parse_and_show "val rec factorial = fun n -> if n = 0 then 1 else n * factorial (n - 1) end";
-  [%expect {|
+  parse_and_show
+    "val rec factorial = fun n -> if n = 0 then 1 else n * factorial (n - 1) end";
+  [%expect
+    {|
     ((Val_rec factorial ()
       ((value
         (Fun
@@ -1524,12 +1582,15 @@ val map_option = fun f -> fun opt ->
   | Some x -> Some (f x)
   end
 |};
-  [%expect {|
+  [%expect
+    {|
     ((Type
       ((value
         ((type_name option) (type_params ('a))
-         (constructors
-          (((con_name None) (con_arg ())) ((con_name Some) (con_arg ((Var 'a))))))))
+         (type_kind
+          (Variant
+           (((con_name None) (con_arg ()))
+            ((con_name Some) (con_arg ((Var 'a)))))))))
        (loc
         ((line_start 2) (col_start 5) (line_end 2) (col_end 34) (filename "")))))
      (Val
@@ -1619,13 +1680,16 @@ val rec length = fun lst ->
   | Cons (_, xs) -> 1 + length xs
   end
 |};
-  [%expect {|
+  [%expect
+    {|
     ((Type
       ((value
         ((type_name list) (type_params ('a))
-         (constructors
-          (((con_name Nil) (con_arg ()))
-           ((con_name Cons) (con_arg ((Tuple ((Var 'a) (Con list ((Var 'a))))))))))))
+         (type_kind
+          (Variant
+           (((con_name Nil) (con_arg ()))
+            ((con_name Cons)
+             (con_arg ((Tuple ((Var 'a) (Con list ((Var 'a)))))))))))))
        (loc
         ((line_start 2) (col_start 5) (line_end 2) (col_end 41) (filename "")))))
      (Val_rec map ()
@@ -1813,7 +1877,8 @@ val id = fun x -> x
 val const = fun x -> fun y -> x
 val compose = fun f -> fun g -> fun x -> f (g x)
 |};
-  [%expect {|
+  [%expect
+    {|
     ((Val
       ((value (Var id))
        (loc

@@ -7,11 +7,7 @@ val is_value : Ast.expr -> bool
 val infer_expr : Env.t -> Ast.expr Ast.located -> Types.ty
 
 (** Unify two types, raising a type error on failure *)
-val unify_expr : Ast.location -> Types.ty -> Types.ty -> unit
+val unify_expr : Env.t -> Ast.location -> Types.ty -> Types.ty -> unit
 
 (** Lookup the type of a binding by name *)
-val lookup_binding_ty :
-  string ->
-  string Env.value_info list ->
-  Types.ty ->
-  Types.ty
+val lookup_binding_ty : string -> string Env.value_info list -> Types.ty -> Types.ty

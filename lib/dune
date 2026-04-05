@@ -1,8 +1,10 @@
 (library
  (name rox)
  (libraries sexplib ppx_compare.runtime-lib)
- (flags (:standard -open Sexplib0.Sexp_conv -open Ppx_compare_lib.Builtin))
- (preprocess (pps ppx_sexp_conv ppx_compare)))
+ (flags
+  (:standard -open Sexplib0.Sexp_conv -open Ppx_compare_lib.Builtin))
+ (preprocess
+  (pps ppx_sexp_conv ppx_compare)))
 
 (ocamllex lexer)
 

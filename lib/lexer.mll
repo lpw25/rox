@@ -45,6 +45,7 @@ let string_of_token = function
   | Parser.END -> "END"
 
   | Parser.COLON -> "COLON"
+  | Parser.EQUALEQUAL -> "EQUALEQUAL"
   | Parser.EOF -> "EOF"
 
 let keyword_or_ident s =
@@ -81,6 +82,7 @@ rule token = parse
   | digit+ as n        { INT (int_of_string n) }
   | '\'' (lower ident_char* as s) { TVAR ("'" ^ s) }
   | "->"               { ARROW }
+  | "=="               { EQUALEQUAL }
   | "&&"               { AND }
   | "||"               { OR }
   | "<>"               { NEQ }

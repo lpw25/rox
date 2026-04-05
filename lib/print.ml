@@ -13,12 +13,13 @@ let rec collect_vars_in_order acc ty =
   let ty = Types.repr ty in
   match ty with
   | Types.Var { id; binding = None; _ } ->
-    if List.mem_assoc id acc then acc else acc @ [ (id, List.length acc) ]
+    if List.mem_assoc id acc then acc else acc @ [ id, List.length acc ]
   | Types.Var { binding = Some _; _ } -> acc
   | Types.Univar { uid; subst = None } ->
-    if List.mem_assoc uid acc then acc else acc @ [ (uid, List.length acc) ]
+    if List.mem_assoc uid acc then acc else acc @ [ uid, List.length acc ]
   | Types.Univar { subst = Some _; _ } -> acc
-  | Types.Constr (_, args) -> List.fold_left collect_vars_in_order acc args
+  | Types.Constr { constr_args; _ } ->
+    List.fold_left collect_vars_in_order acc constr_args
   | Types.Arrow (t1, t2) ->
     let acc = collect_vars_in_order acc t1 in
     collect_vars_in_order acc t2
@@ -43,9 +44,9 @@ let string_of_ty ty =
        | None -> "'" ^ string_of_int uid)
     | Types.Univar { subst = Some _; _ } ->
       failwith "unreachable: repr should have followed subst"
-    | Types.Constr (ident, args) ->
-      let name = Ident.name ident in
-      (match args with
+    | Types.Constr { constr_id; constr_args; _ } ->
+      let name = Ident.name constr_id in
+      (match constr_args with
        | [] -> name
        | [ arg ] ->
          (match Types.repr arg with
@@ -53,7 +54,8 @@ let string_of_ty ty =
           | _ -> go arg ^ " " ^ name)
        | args ->
          let arg_str =
-           String.concat ", "
+           String.concat
+             ", "
              (List.map
                 (fun t ->
                   match Types.repr t with
@@ -70,7 +72,8 @@ let string_of_ty ty =
       in
       s1 ^ " -> " ^ go t2
     | Types.Tuple ts ->
-      String.concat " * "
+      String.concat
+        " * "
         (List.map
            (fun t ->
              match Types.repr t with

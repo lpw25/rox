@@ -2,4 +2,5 @@
  (name rox_test)
  (libraries rox)
  (inline_tests)
- (preprocess (pps ppx_expect ppx_inline_test)))
+ (preprocess
+  (pps ppx_expect ppx_inline_test)))

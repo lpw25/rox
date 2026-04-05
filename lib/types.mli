@@ -13,11 +13,18 @@ and univar =
   ; mutable subst : ty option
   }
 
+(** A type constructor application, with mutable expansion for aliases *)
+and constr =
+  { constr_id : Ident.type_ident
+  ; constr_args : ty list
+  ; mutable expansion : ty option
+  }
+
 (** Internal type representation *)
 and ty =
   | Var of type_var
   | Univar of univar
-  | Constr of Ident.type_ident * ty list
+  | Constr of constr
   | Arrow of ty * ty
   | Tuple of ty list
 [@@deriving sexp, compare]
@@ -31,6 +38,9 @@ type scheme =
 
 (** Reset the type variable counter (for testing) *)
 val reset_type_var_counter : unit -> unit
+
+(** Create a Constr type *)
+val constr : Ident.type_ident -> ty list -> ty
 
 (** Create a fresh type variable at the given level *)
 val fresh_var : int -> ty

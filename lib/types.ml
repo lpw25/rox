@@ -13,11 +13,18 @@ and univar =
   ; mutable subst : ty option (** For instantiation (transient) *)
   }
 
+(** A type constructor application, with mutable expansion for aliases *)
+and constr =
+  { constr_id : Ident.type_ident
+  ; constr_args : ty list
+  ; mutable expansion : ty option (** Cached alias expansion *)
+  }
+
 (** Internal type representation *)
 and ty =
   | Var of type_var (** Unification variable *)
   | Univar of univar (** Universal (generalized) variable *)
-  | Constr of Ident.type_ident * ty list (** Type constructor with arguments: int, 'a list *)
+  | Constr of constr (** Type constructor with arguments: int, 'a list *)
   | Arrow of ty * ty (** Function type *)
   | Tuple of ty list (** Tuple type *)
 [@@deriving sexp, compare]
@@ -28,6 +35,9 @@ type scheme =
   ; body : ty (** The type body *)
   }
 [@@deriving sexp, compare]
+
+(** Create a Constr type *)
+let constr id args = Constr { constr_id = id; constr_args = args; expansion = None }
 
 (** Global counter for generating fresh type variables *)
 let type_var_counter = ref 0
