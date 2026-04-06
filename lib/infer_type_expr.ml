@@ -1,5 +1,11 @@
 (** Convert source type expressions to internal types *)
 
+module Ty_var_env = struct
+  type t = (string * Types.ty) list
+
+  let empty : t = []
+end
+
 (** Collect free type variables from a type expression, creating fresh
     unification variables for each unique type variable name. *)
 let collect_tvars_from_type_expr env te =
@@ -21,7 +27,7 @@ let collect_tvars_from_type_expr env te =
 
 (** Convert a source type expression to an internal type,
     using a mapping from type variable names to type variables *)
-let rec type_expr_to_ty env tvar_map (te : Ast.type_expr) =
+let rec infer_type_expr env (tvar_map : Ty_var_env.t) (te : Ast.type_expr) =
   match te with
   | Var name ->
     (match List.assoc_opt name tvar_map with
@@ -33,10 +39,17 @@ let rec type_expr_to_ty env tvar_map (te : Ast.type_expr) =
   | Con (name, args) ->
     (match Env.lookup_type name env with
      | Some info ->
-       Types.constr info.type_ident (List.map (type_expr_to_ty env tvar_map) args)
+       Types.constr info.type_ident (List.map (infer_type_expr env tvar_map) args)
      | None ->
        Infer_error.type_error Ast.dummy_loc (Printf.sprintf "Unbound type %s" name))
   | Arrow (t1, t2) ->
-    Types.Arrow (type_expr_to_ty env tvar_map t1, type_expr_to_ty env tvar_map t2)
-  | Tuple ts -> Types.Tuple (List.map (type_expr_to_ty env tvar_map) ts)
+    Types.Arrow (infer_type_expr env tvar_map t1, infer_type_expr env tvar_map t2)
+  | Tuple ts -> Types.Tuple (List.map (infer_type_expr env tvar_map) ts)
+;;
+
+(** Infer a type scheme from a type expression, collecting type variables
+    and converting to an internal type *)
+let infer_type_scheme env te =
+  let tvar_map = collect_tvars_from_type_expr env te in
+  infer_type_expr env tvar_map te
 ;;

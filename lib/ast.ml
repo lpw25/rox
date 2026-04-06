@@ -87,17 +87,24 @@ type type_decl =
   }
 [@@deriving sexp, compare]
 
+(** Value declaration *)
+type val_decl =
+  { val_rec : bool (** Whether this is a recursive binding *)
+  ; val_pat : pattern located (** The binding pattern *)
+  ; val_params : pattern located list (** Function parameters (may be empty) *)
+  ; val_body : expr located (** The expression body *)
+  }
+[@@deriving sexp, compare]
+(* CR: Rather than a record, I think it would be better to have a variant
+   type to distinguish the generic pattern case from the name with
+   function parameters case, because recursion is only valid for the
+   second of those. *)
+
 (** Top-level declarations *)
 type declaration =
   | Type of type_decl located (** Type definition *)
-  | Val of pattern located * expr located (** Value binding: val p = e *)
-  | Val_fun of string * pattern located list * expr located
-  (** Function binding: val f x y = e *)
-  | Val_rec of string * pattern located list * expr located
-  (** Recursive function: val rec f x y = e *)
+  | Val of val_decl located (** Value binding *)
 [@@deriving sexp, compare]
-(* CR: The [Val] cases here should be merged into a single case, just as
-   the [Type] one has been. *)
 
 (** A program is a list of declarations *)
 type program = declaration list [@@deriving sexp, compare]

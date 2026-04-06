@@ -24,12 +24,20 @@ let%expect_test "integer literal" =
   [%expect
     {|
     ((Val
-      ((value Any)
+      ((value
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value (Lit (Int 42)))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 10)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
-      ((value (Lit (Int 42)))
-       (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 10) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 10) (filename "")))))) |}]
 ;;
 
 let%expect_test "boolean literals" =
@@ -37,22 +45,38 @@ let%expect_test "boolean literals" =
   [%expect
     {|
     ((Val
-      ((value Any)
+      ((value
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value (Lit (Bool true)))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 12)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
-      ((value (Lit (Bool true)))
-       (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 12) (filename "")))))) |}];
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 12) (filename "")))))) |}];
   parse_and_show "val _ = false";
   [%expect
     {|
     ((Val
-      ((value Any)
+      ((value
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value (Lit (Bool false)))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 13)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
-      ((value (Lit (Bool false)))
-       (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 13) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 13) (filename "")))))) |}]
 ;;
 
 let%expect_test "unit literal" =
@@ -60,12 +84,20 @@ let%expect_test "unit literal" =
   [%expect
     {|
     ((Val
-      ((value Any)
+      ((value
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value (Lit Unit))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 10)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
-      ((value (Lit Unit))
-       (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 10) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 10) (filename "")))))) |}]
 ;;
 
 (*Test variables *)
@@ -74,12 +106,19 @@ let%expect_test "variable reference" =
   [%expect
     {|
     ((Val
-      ((value Any)
+      ((value
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value (Var x))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 9) (filename "")))))))
        (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
-      ((value (Var x))
-       (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 9) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 9) (filename "")))))) |}]
 ;;
 
 (*Test function application *)
@@ -88,20 +127,29 @@ let%expect_test "simple application" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value (Var f))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 9) (filename ""))))
-         ((value (Var x))
-          (loc
-           ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value (Var f))
+              (loc
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+                (filename ""))))
+             ((value (Var x))
+              (loc
+               ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 11)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 11) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 11) (filename "")))))) |}]
 ;;
 
 let%expect_test "multiple application" =
@@ -109,29 +157,38 @@ let%expect_test "multiple application" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value
-           (App
-            ((value (Var f))
-             (loc
-              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
-               (filename ""))))
-            ((value (Var x))
-             (loc
-              ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 11) (filename ""))))
-         ((value (Var y))
-          (loc
-           ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value
+               (App
+                ((value (Var f))
+                 (loc
+                  ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+                   (filename ""))))
+                ((value (Var x))
+                 (loc
+                  ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 11)
+                (filename ""))))
+             ((value (Var y))
+              (loc
+               ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 13)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 13) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 13) (filename "")))))) |}]
 ;;
 
 let%expect_test "application with parentheses" =
@@ -139,29 +196,38 @@ let%expect_test "application with parentheses" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value (Var f))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 9) (filename ""))))
-         ((value
-           (App
-            ((value (Var g))
-             (loc
-              ((line_start 1) (col_start 11) (line_end 1) (col_end 12)
-               (filename ""))))
-            ((value (Var x))
-             (loc
-              ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 10) (line_end 1) (col_end 15)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value (Var f))
+              (loc
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+                (filename ""))))
+             ((value
+               (App
+                ((value (Var g))
+                 (loc
+                  ((line_start 1) (col_start 11) (line_end 1) (col_end 12)
+                   (filename ""))))
+                ((value (Var x))
+                 (loc
+                  ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 10) (line_end 1) (col_end 15)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 15)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 15) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 15) (filename "")))))) |}]
 ;;
 
 (*Test lambda expressions *)
@@ -170,21 +236,29 @@ let%expect_test "simple lambda" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Fun
-         ((value (Var x))
-          (loc
-           ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
-            (filename ""))))
-         ((value (Var x))
-          (loc
-           ((line_start 1) (col_start 17) (line_end 1) (col_end 18)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (Fun
+             ((value (Var x))
+              (loc
+               ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
+                (filename ""))))
+             ((value (Var x))
+              (loc
+               ((line_start 1) (col_start 17) (line_end 1) (col_end 18)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 12) (line_end 1) (col_end 18)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 12) (line_end 1) (col_end 18) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 18) (filename "")))))) |}]
 ;;
 
 let%expect_test "curried lambda" =
@@ -192,30 +266,38 @@ let%expect_test "curried lambda" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Fun
-         ((value (Var x))
-          (loc
-           ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
-            (filename ""))))
-         ((value
-           (Fun
-            ((value (Var y))
-             (loc
-              ((line_start 1) (col_start 21) (line_end 1) (col_end 22)
-               (filename ""))))
-            ((value (Var x))
-             (loc
-              ((line_start 1) (col_start 26) (line_end 1) (col_end 27)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 21) (line_end 1) (col_end 27)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (Fun
+             ((value (Var x))
+              (loc
+               ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
+                (filename ""))))
+             ((value
+               (Fun
+                ((value (Var y))
+                 (loc
+                  ((line_start 1) (col_start 21) (line_end 1) (col_end 22)
+                   (filename ""))))
+                ((value (Var x))
+                 (loc
+                  ((line_start 1) (col_start 26) (line_end 1) (col_end 27)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 21) (line_end 1) (col_end 27)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 12) (line_end 1) (col_end 27)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 12) (line_end 1) (col_end 27) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 27) (filename "")))))) |}]
 ;;
 
 let%expect_test "lambda with tuple pattern" =
@@ -223,30 +305,38 @@ let%expect_test "lambda with tuple pattern" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Fun
-         ((value
-           (Tuple
-            (((value (Var x))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (Fun
+             ((value
+               (Tuple
+                (((value (Var x))
+                  (loc
+                   ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+                    (filename ""))))
+                 ((value (Var y))
+                  (loc
+                   ((line_start 1) (col_start 16) (line_end 1) (col_end 17)
+                    (filename "")))))))
               (loc
-               ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+               ((line_start 1) (col_start 12) (line_end 1) (col_end 18)
                 (filename ""))))
-             ((value (Var y))
+             ((value (Var x))
               (loc
-               ((line_start 1) (col_start 16) (line_end 1) (col_end 17)
-                (filename "")))))))
-          (loc
-           ((line_start 1) (col_start 12) (line_end 1) (col_end 18)
-            (filename ""))))
-         ((value (Var x))
-          (loc
-           ((line_start 1) (col_start 22) (line_end 1) (col_end 23)
-            (filename ""))))))
+               ((line_start 1) (col_start 22) (line_end 1) (col_end 23)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 12) (line_end 1) (col_end 23)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 12) (line_end 1) (col_end 23) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 23) (filename "")))))) |}]
 ;;
 
 (*Test let bindings *)
@@ -255,26 +345,34 @@ let%expect_test "simple let" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Let
-         ((value (Var x))
-          (loc
-           ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
-            (filename ""))))
-         ()
-         ((value (Lit (Int 42)))
-          (loc
-           ((line_start 1) (col_start 16) (line_end 1) (col_end 18)
-            (filename ""))))
-         ((value (Var x))
-          (loc
-           ((line_start 1) (col_start 22) (line_end 1) (col_end 23)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (Let
+             ((value (Var x))
+              (loc
+               ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
+                (filename ""))))
+             ()
+             ((value (Lit (Int 42)))
+              (loc
+               ((line_start 1) (col_start 16) (line_end 1) (col_end 18)
+                (filename ""))))
+             ((value (Var x))
+              (loc
+               ((line_start 1) (col_start 22) (line_end 1) (col_end 23)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 23)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 23) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 23) (filename "")))))) |}]
 ;;
 
 let%expect_test "let with function" =
@@ -282,44 +380,52 @@ let%expect_test "let with function" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Let
-         ((value (Var id))
-          (loc
-           ((line_start 1) (col_start 12) (line_end 1) (col_end 14)
-            (filename ""))))
-         ()
-         ((value
-           (Fun
-            ((value (Var x))
-             (loc
-              ((line_start 1) (col_start 21) (line_end 1) (col_end 22)
-               (filename ""))))
-            ((value (Var x))
-             (loc
-              ((line_start 1) (col_start 26) (line_end 1) (col_end 27)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 21) (line_end 1) (col_end 27)
-            (filename ""))))
-         ((value
-           (App
-            ((value (Var id))
-             (loc
-              ((line_start 1) (col_start 31) (line_end 1) (col_end 33)
-               (filename ""))))
-            ((value (Lit (Int 42)))
-             (loc
-              ((line_start 1) (col_start 34) (line_end 1) (col_end 36)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 31) (line_end 1) (col_end 36)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (Let
+             ((value (Var id))
+              (loc
+               ((line_start 1) (col_start 12) (line_end 1) (col_end 14)
+                (filename ""))))
+             ()
+             ((value
+               (Fun
+                ((value (Var x))
+                 (loc
+                  ((line_start 1) (col_start 21) (line_end 1) (col_end 22)
+                   (filename ""))))
+                ((value (Var x))
+                 (loc
+                  ((line_start 1) (col_start 26) (line_end 1) (col_end 27)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 21) (line_end 1) (col_end 27)
+                (filename ""))))
+             ((value
+               (App
+                ((value (Var id))
+                 (loc
+                  ((line_start 1) (col_start 31) (line_end 1) (col_end 33)
+                   (filename ""))))
+                ((value (Lit (Int 42)))
+                 (loc
+                  ((line_start 1) (col_start 34) (line_end 1) (col_end 36)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 31) (line_end 1) (col_end 36)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 36)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 36) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 36) (filename "")))))) |}]
 ;;
 
 let%expect_test "recursive let" =
@@ -328,115 +434,123 @@ let%expect_test "recursive let" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Let_rec fact ()
-         ((value
-           (Fun
-            ((value (Var n))
-             (loc
-              ((line_start 1) (col_start 27) (line_end 1) (col_end 28)
-               (filename ""))))
-            ((value
-              (If
-               ((value
-                 (App
-                  ((value
-                    (App
-                     ((value (Var =))
-                      (loc
-                       ((line_start 1) (col_start 37) (line_end 1) (col_end 38)
-                        (filename ""))))
-                     ((value (Var n))
-                      (loc
-                       ((line_start 1) (col_start 35) (line_end 1) (col_end 36)
-                        (filename ""))))))
-                   (loc
-                    ((line_start 1) (col_start 35) (line_end 1) (col_end 38)
-                     (filename ""))))
-                  ((value (Lit (Int 0)))
-                   (loc
-                    ((line_start 1) (col_start 39) (line_end 1) (col_end 40)
-                     (filename ""))))))
-                (loc
-                 ((line_start 1) (col_start 35) (line_end 1) (col_end 40)
-                  (filename ""))))
-               ((value (Lit (Int 1)))
-                (loc
-                 ((line_start 1) (col_start 46) (line_end 1) (col_end 47)
-                  (filename ""))))
-               ((value
-                 (App
-                  ((value
-                    (App
-                     ((value (Var *))
-                      (loc
-                       ((line_start 1) (col_start 55) (line_end 1) (col_end 56)
-                        (filename ""))))
-                     ((value (Var n))
-                      (loc
-                       ((line_start 1) (col_start 53) (line_end 1) (col_end 54)
-                        (filename ""))))))
-                   (loc
-                    ((line_start 1) (col_start 53) (line_end 1) (col_end 56)
-                     (filename ""))))
-                  ((value
-                    (App
-                     ((value (Var fact))
-                      (loc
-                       ((line_start 1) (col_start 57) (line_end 1) (col_end 61)
-                        (filename ""))))
-                     ((value
-                       (App
-                        ((value
-                          (App
-                           ((value (Var -))
-                            (loc
-                             ((line_start 1) (col_start 65) (line_end 1)
-                              (col_end 66) (filename ""))))
-                           ((value (Var n))
-                            (loc
-                             ((line_start 1) (col_start 63) (line_end 1)
-                              (col_end 64) (filename ""))))))
-                         (loc
-                          ((line_start 1) (col_start 63) (line_end 1)
-                           (col_end 66) (filename ""))))
-                        ((value (Lit (Int 1)))
-                         (loc
-                          ((line_start 1) (col_start 67) (line_end 1)
-                           (col_end 68) (filename ""))))))
-                      (loc
-                       ((line_start 1) (col_start 62) (line_end 1) (col_end 69)
-                        (filename ""))))))
-                   (loc
-                    ((line_start 1) (col_start 57) (line_end 1) (col_end 69)
-                     (filename ""))))))
-                (loc
-                 ((line_start 1) (col_start 53) (line_end 1) (col_end 69)
-                  (filename ""))))))
-             (loc
-              ((line_start 1) (col_start 32) (line_end 1) (col_end 73)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 27) (line_end 1) (col_end 73)
-            (filename ""))))
-         ((value
-           (App
-            ((value (Var fact))
-             (loc
-              ((line_start 1) (col_start 77) (line_end 1) (col_end 81)
-               (filename ""))))
-            ((value (Lit (Int 5)))
-             (loc
-              ((line_start 1) (col_start 82) (line_end 1) (col_end 83)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 77) (line_end 1) (col_end 83)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (Let_rec fact ()
+             ((value
+               (Fun
+                ((value (Var n))
+                 (loc
+                  ((line_start 1) (col_start 27) (line_end 1) (col_end 28)
+                   (filename ""))))
+                ((value
+                  (If
+                   ((value
+                     (App
+                      ((value
+                        (App
+                         ((value (Var =))
+                          (loc
+                           ((line_start 1) (col_start 37) (line_end 1)
+                            (col_end 38) (filename ""))))
+                         ((value (Var n))
+                          (loc
+                           ((line_start 1) (col_start 35) (line_end 1)
+                            (col_end 36) (filename ""))))))
+                       (loc
+                        ((line_start 1) (col_start 35) (line_end 1) (col_end 38)
+                         (filename ""))))
+                      ((value (Lit (Int 0)))
+                       (loc
+                        ((line_start 1) (col_start 39) (line_end 1) (col_end 40)
+                         (filename ""))))))
+                    (loc
+                     ((line_start 1) (col_start 35) (line_end 1) (col_end 40)
+                      (filename ""))))
+                   ((value (Lit (Int 1)))
+                    (loc
+                     ((line_start 1) (col_start 46) (line_end 1) (col_end 47)
+                      (filename ""))))
+                   ((value
+                     (App
+                      ((value
+                        (App
+                         ((value (Var *))
+                          (loc
+                           ((line_start 1) (col_start 55) (line_end 1)
+                            (col_end 56) (filename ""))))
+                         ((value (Var n))
+                          (loc
+                           ((line_start 1) (col_start 53) (line_end 1)
+                            (col_end 54) (filename ""))))))
+                       (loc
+                        ((line_start 1) (col_start 53) (line_end 1) (col_end 56)
+                         (filename ""))))
+                      ((value
+                        (App
+                         ((value (Var fact))
+                          (loc
+                           ((line_start 1) (col_start 57) (line_end 1)
+                            (col_end 61) (filename ""))))
+                         ((value
+                           (App
+                            ((value
+                              (App
+                               ((value (Var -))
+                                (loc
+                                 ((line_start 1) (col_start 65) (line_end 1)
+                                  (col_end 66) (filename ""))))
+                               ((value (Var n))
+                                (loc
+                                 ((line_start 1) (col_start 63) (line_end 1)
+                                  (col_end 64) (filename ""))))))
+                             (loc
+                              ((line_start 1) (col_start 63) (line_end 1)
+                               (col_end 66) (filename ""))))
+                            ((value (Lit (Int 1)))
+                             (loc
+                              ((line_start 1) (col_start 67) (line_end 1)
+                               (col_end 68) (filename ""))))))
+                          (loc
+                           ((line_start 1) (col_start 62) (line_end 1)
+                            (col_end 69) (filename ""))))))
+                       (loc
+                        ((line_start 1) (col_start 57) (line_end 1) (col_end 69)
+                         (filename ""))))))
+                    (loc
+                     ((line_start 1) (col_start 53) (line_end 1) (col_end 69)
+                      (filename ""))))))
+                 (loc
+                  ((line_start 1) (col_start 32) (line_end 1) (col_end 73)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 27) (line_end 1) (col_end 73)
+                (filename ""))))
+             ((value
+               (App
+                ((value (Var fact))
+                 (loc
+                  ((line_start 1) (col_start 77) (line_end 1) (col_end 81)
+                   (filename ""))))
+                ((value (Lit (Int 5)))
+                 (loc
+                  ((line_start 1) (col_start 82) (line_end 1) (col_end 83)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 77) (line_end 1) (col_end 83)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 83)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 83) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 83) (filename "")))))) |}]
 ;;
 
 (*Test tuples *)
@@ -445,21 +559,29 @@ let%expect_test "pair" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Tuple
-         (((value (Lit (Int 1)))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
            (loc
-            ((line_start 1) (col_start 9) (line_end 1) (col_end 10)
-             (filename ""))))
-          ((value (Lit (Int 2)))
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (Tuple
+             (((value (Lit (Int 1)))
+               (loc
+                ((line_start 1) (col_start 9) (line_end 1) (col_end 10)
+                 (filename ""))))
+              ((value (Lit (Int 2)))
+               (loc
+                ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
+                 (filename "")))))))
            (loc
-            ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 14)
              (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 14) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 14) (filename "")))))) |}]
 ;;
 
 let%expect_test "triple" =
@@ -467,25 +589,33 @@ let%expect_test "triple" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Tuple
-         (((value (Lit (Int 1)))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
            (loc
-            ((line_start 1) (col_start 9) (line_end 1) (col_end 10)
-             (filename ""))))
-          ((value (Lit (Int 2)))
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (Tuple
+             (((value (Lit (Int 1)))
+               (loc
+                ((line_start 1) (col_start 9) (line_end 1) (col_end 10)
+                 (filename ""))))
+              ((value (Lit (Int 2)))
+               (loc
+                ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
+                 (filename ""))))
+              ((value (Lit (Int 3)))
+               (loc
+                ((line_start 1) (col_start 15) (line_end 1) (col_end 16)
+                 (filename "")))))))
            (loc
-            ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
-             (filename ""))))
-          ((value (Lit (Int 3)))
-           (loc
-            ((line_start 1) (col_start 15) (line_end 1) (col_end 16)
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 17)
              (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 17) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 17) (filename "")))))) |}]
 ;;
 
 let%expect_test "nested tuples" =
@@ -493,39 +623,47 @@ let%expect_test "nested tuples" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Tuple
-         (((value
-            (Tuple
-             (((value (Lit (Int 1)))
-               (loc
-                ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
-                 (filename ""))))
-              ((value (Lit (Int 2)))
-               (loc
-                ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
-                 (filename "")))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
            (loc
-            ((line_start 1) (col_start 9) (line_end 1) (col_end 15)
-             (filename ""))))
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
           ((value
             (Tuple
-             (((value (Lit (Int 3)))
+             (((value
+                (Tuple
+                 (((value (Lit (Int 1)))
+                   (loc
+                    ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
+                     (filename ""))))
+                  ((value (Lit (Int 2)))
+                   (loc
+                    ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+                     (filename "")))))))
                (loc
-                ((line_start 1) (col_start 18) (line_end 1) (col_end 19)
+                ((line_start 1) (col_start 9) (line_end 1) (col_end 15)
                  (filename ""))))
-              ((value (Lit (Int 4)))
+              ((value
+                (Tuple
+                 (((value (Lit (Int 3)))
+                   (loc
+                    ((line_start 1) (col_start 18) (line_end 1) (col_end 19)
+                     (filename ""))))
+                  ((value (Lit (Int 4)))
+                   (loc
+                    ((line_start 1) (col_start 21) (line_end 1) (col_end 22)
+                     (filename "")))))))
                (loc
-                ((line_start 1) (col_start 21) (line_end 1) (col_end 22)
+                ((line_start 1) (col_start 17) (line_end 1) (col_end 23)
                  (filename "")))))))
            (loc
-            ((line_start 1) (col_start 17) (line_end 1) (col_end 23)
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 24)
              (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 24) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 24) (filename "")))))) |}]
 ;;
 
 (*Test constructors *)
@@ -534,12 +672,20 @@ let%expect_test "nullary constructor" =
   [%expect
     {|
     ((Val
-      ((value Any)
+      ((value
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value (Con None ()))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 12)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
-      ((value (Con None ()))
-       (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 12) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 12) (filename "")))))) |}]
 ;;
 
 let%expect_test "constructor with argument" =
@@ -547,20 +693,29 @@ let%expect_test "constructor with argument" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value (Con Some ()))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 12) (filename ""))))
-         ((value (Lit (Int 42)))
-          (loc
-           ((line_start 1) (col_start 13) (line_end 1) (col_end 15)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value (Con Some ()))
+              (loc
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 12)
+                (filename ""))))
+             ((value (Lit (Int 42)))
+              (loc
+               ((line_start 1) (col_start 13) (line_end 1) (col_end 15)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 15)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 15) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 15) (filename "")))))) |}]
 ;;
 
 let%expect_test "constructor application chain" =
@@ -568,47 +723,56 @@ let%expect_test "constructor application chain" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value (Con Cons ()))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 12) (filename ""))))
-         ((value
-           (Tuple
-            (((value (Lit (Int 1)))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value (Con Cons ()))
               (loc
-               ((line_start 1) (col_start 14) (line_end 1) (col_end 15)
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 12)
                 (filename ""))))
              ((value
-               (App
-                ((value (Con Cons ()))
-                 (loc
-                  ((line_start 1) (col_start 17) (line_end 1) (col_end 21)
-                   (filename ""))))
-                ((value
-                  (Tuple
-                   (((value (Lit (Int 2)))
+               (Tuple
+                (((value (Lit (Int 1)))
+                  (loc
+                   ((line_start 1) (col_start 14) (line_end 1) (col_end 15)
+                    (filename ""))))
+                 ((value
+                   (App
+                    ((value (Con Cons ()))
                      (loc
-                      ((line_start 1) (col_start 23) (line_end 1) (col_end 24)
+                      ((line_start 1) (col_start 17) (line_end 1) (col_end 21)
                        (filename ""))))
-                    ((value (Con Nil ()))
+                    ((value
+                      (Tuple
+                       (((value (Lit (Int 2)))
+                         (loc
+                          ((line_start 1) (col_start 23) (line_end 1)
+                           (col_end 24) (filename ""))))
+                        ((value (Con Nil ()))
+                         (loc
+                          ((line_start 1) (col_start 26) (line_end 1)
+                           (col_end 29) (filename "")))))))
                      (loc
-                      ((line_start 1) (col_start 26) (line_end 1) (col_end 29)
-                       (filename "")))))))
-                 (loc
-                  ((line_start 1) (col_start 22) (line_end 1) (col_end 30)
-                   (filename ""))))))
+                      ((line_start 1) (col_start 22) (line_end 1) (col_end 30)
+                       (filename ""))))))
+                  (loc
+                   ((line_start 1) (col_start 17) (line_end 1) (col_end 30)
+                    (filename "")))))))
               (loc
-               ((line_start 1) (col_start 17) (line_end 1) (col_end 30)
-                (filename "")))))))
-          (loc
-           ((line_start 1) (col_start 13) (line_end 1) (col_end 31)
-            (filename ""))))))
+               ((line_start 1) (col_start 13) (line_end 1) (col_end 31)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 31)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 31) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 31) (filename "")))))) |}]
 ;;
 
 (*Test conditionals *)
@@ -617,25 +781,33 @@ let%expect_test "if expression" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (If
-         ((value (Lit (Bool true)))
-          (loc
-           ((line_start 1) (col_start 11) (line_end 1) (col_end 15)
-            (filename ""))))
-         ((value (Lit (Int 1)))
-          (loc
-           ((line_start 1) (col_start 21) (line_end 1) (col_end 22)
-            (filename ""))))
-         ((value (Lit (Int 0)))
-          (loc
-           ((line_start 1) (col_start 28) (line_end 1) (col_end 29)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (If
+             ((value (Lit (Bool true)))
+              (loc
+               ((line_start 1) (col_start 11) (line_end 1) (col_end 15)
+                (filename ""))))
+             ((value (Lit (Int 1)))
+              (loc
+               ((line_start 1) (col_start 21) (line_end 1) (col_end 22)
+                (filename ""))))
+             ((value (Lit (Int 0)))
+              (loc
+               ((line_start 1) (col_start 28) (line_end 1) (col_end 29)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 33)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 33) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 33) (filename "")))))) |}]
 ;;
 
 let%expect_test "nested if" =
@@ -643,38 +815,46 @@ let%expect_test "nested if" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (If
-         ((value (Var x))
-          (loc
-           ((line_start 1) (col_start 11) (line_end 1) (col_end 12)
-            (filename ""))))
-         ((value
-           (If
-            ((value (Var y))
-             (loc
-              ((line_start 1) (col_start 21) (line_end 1) (col_end 22)
-               (filename ""))))
-            ((value (Lit (Int 1)))
-             (loc
-              ((line_start 1) (col_start 28) (line_end 1) (col_end 29)
-               (filename ""))))
-            ((value (Lit (Int 2)))
-             (loc
-              ((line_start 1) (col_start 35) (line_end 1) (col_end 36)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 18) (line_end 1) (col_end 40)
-            (filename ""))))
-         ((value (Lit (Int 3)))
-          (loc
-           ((line_start 1) (col_start 46) (line_end 1) (col_end 47)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (If
+             ((value (Var x))
+              (loc
+               ((line_start 1) (col_start 11) (line_end 1) (col_end 12)
+                (filename ""))))
+             ((value
+               (If
+                ((value (Var y))
+                 (loc
+                  ((line_start 1) (col_start 21) (line_end 1) (col_end 22)
+                   (filename ""))))
+                ((value (Lit (Int 1)))
+                 (loc
+                  ((line_start 1) (col_start 28) (line_end 1) (col_end 29)
+                   (filename ""))))
+                ((value (Lit (Int 2)))
+                 (loc
+                  ((line_start 1) (col_start 35) (line_end 1) (col_end 36)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 18) (line_end 1) (col_end 40)
+                (filename ""))))
+             ((value (Lit (Int 3)))
+              (loc
+               ((line_start 1) (col_start 46) (line_end 1) (col_end 47)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 51)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 51) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 51) (filename "")))))) |}]
 ;;
 
 (*Test pattern matching *)
@@ -683,38 +863,46 @@ let%expect_test "simple match" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Match
-         ((value (Var x))
-          (loc
-           ((line_start 1) (col_start 14) (line_end 1) (col_end 15)
-            (filename ""))))
-         ((((value (Con None ()))
-            (loc
-             ((line_start 1) (col_start 23) (line_end 1) (col_end 27)
-              (filename ""))))
-           ((value (Lit (Int 0)))
-            (loc
-             ((line_start 1) (col_start 31) (line_end 1) (col_end 32)
-              (filename "")))))
-          (((value
-             (Con Some
-              (((value (Var y))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (Match
+             ((value (Var x))
+              (loc
+               ((line_start 1) (col_start 14) (line_end 1) (col_end 15)
+                (filename ""))))
+             ((((value (Con None ()))
                 (loc
-                 ((line_start 1) (col_start 40) (line_end 1) (col_end 41)
-                  (filename "")))))))
-            (loc
-             ((line_start 1) (col_start 35) (line_end 1) (col_end 41)
-              (filename ""))))
-           ((value (Var y))
-            (loc
-             ((line_start 1) (col_start 45) (line_end 1) (col_end 46)
-              (filename ""))))))))
+                 ((line_start 1) (col_start 23) (line_end 1) (col_end 27)
+                  (filename ""))))
+               ((value (Lit (Int 0)))
+                (loc
+                 ((line_start 1) (col_start 31) (line_end 1) (col_end 32)
+                  (filename "")))))
+              (((value
+                 (Con Some
+                  (((value (Var y))
+                    (loc
+                     ((line_start 1) (col_start 40) (line_end 1) (col_end 41)
+                      (filename "")))))))
+                (loc
+                 ((line_start 1) (col_start 35) (line_end 1) (col_end 41)
+                  (filename ""))))
+               ((value (Var y))
+                (loc
+                 ((line_start 1) (col_start 45) (line_end 1) (col_end 46)
+                  (filename ""))))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 50)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 50) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 50) (filename "")))))) |}]
 ;;
 
 let%expect_test "match on tuple" =
@@ -722,52 +910,60 @@ let%expect_test "match on tuple" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Match
-         ((value (Var pair))
-          (loc
-           ((line_start 1) (col_start 14) (line_end 1) (col_end 18)
-            (filename ""))))
-         ((((value
-             (Tuple
-              (((value (Var x))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (Match
+             ((value (Var pair))
+              (loc
+               ((line_start 1) (col_start 14) (line_end 1) (col_end 18)
+                (filename ""))))
+             ((((value
+                 (Tuple
+                  (((value (Var x))
+                    (loc
+                     ((line_start 1) (col_start 27) (line_end 1) (col_end 28)
+                      (filename ""))))
+                   ((value (Var y))
+                    (loc
+                     ((line_start 1) (col_start 30) (line_end 1) (col_end 31)
+                      (filename "")))))))
                 (loc
-                 ((line_start 1) (col_start 27) (line_end 1) (col_end 28)
+                 ((line_start 1) (col_start 26) (line_end 1) (col_end 32)
                   (filename ""))))
-               ((value (Var y))
+               ((value
+                 (App
+                  ((value
+                    (App
+                     ((value (Var +))
+                      (loc
+                       ((line_start 1) (col_start 38) (line_end 1) (col_end 39)
+                        (filename ""))))
+                     ((value (Var x))
+                      (loc
+                       ((line_start 1) (col_start 36) (line_end 1) (col_end 37)
+                        (filename ""))))))
+                   (loc
+                    ((line_start 1) (col_start 36) (line_end 1) (col_end 39)
+                     (filename ""))))
+                  ((value (Var y))
+                   (loc
+                    ((line_start 1) (col_start 40) (line_end 1) (col_end 41)
+                     (filename ""))))))
                 (loc
-                 ((line_start 1) (col_start 30) (line_end 1) (col_end 31)
-                  (filename "")))))))
-            (loc
-             ((line_start 1) (col_start 26) (line_end 1) (col_end 32)
-              (filename ""))))
-           ((value
-             (App
-              ((value
-                (App
-                 ((value (Var +))
-                  (loc
-                   ((line_start 1) (col_start 38) (line_end 1) (col_end 39)
-                    (filename ""))))
-                 ((value (Var x))
-                  (loc
-                   ((line_start 1) (col_start 36) (line_end 1) (col_end 37)
-                    (filename ""))))))
-               (loc
-                ((line_start 1) (col_start 36) (line_end 1) (col_end 39)
-                 (filename ""))))
-              ((value (Var y))
-               (loc
-                ((line_start 1) (col_start 40) (line_end 1) (col_end 41)
-                 (filename ""))))))
-            (loc
-             ((line_start 1) (col_start 36) (line_end 1) (col_end 41)
-              (filename ""))))))))
+                 ((line_start 1) (col_start 36) (line_end 1) (col_end 41)
+                  (filename ""))))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 45)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 45) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 45) (filename "")))))) |}]
 ;;
 
 let%expect_test "match on literal" =
@@ -775,33 +971,41 @@ let%expect_test "match on literal" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (Match
-         ((value (Var n))
-          (loc
-           ((line_start 1) (col_start 14) (line_end 1) (col_end 15)
-            (filename ""))))
-         ((((value (Lit (Int 0)))
-            (loc
-             ((line_start 1) (col_start 23) (line_end 1) (col_end 24)
-              (filename ""))))
-           ((value (Lit (Bool true)))
-            (loc
-             ((line_start 1) (col_start 28) (line_end 1) (col_end 32)
-              (filename "")))))
-          (((value Any)
-            (loc
-             ((line_start 1) (col_start 35) (line_end 1) (col_end 36)
-              (filename ""))))
-           ((value (Lit (Bool false)))
-            (loc
-             ((line_start 1) (col_start 40) (line_end 1) (col_end 45)
-              (filename ""))))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (Match
+             ((value (Var n))
+              (loc
+               ((line_start 1) (col_start 14) (line_end 1) (col_end 15)
+                (filename ""))))
+             ((((value (Lit (Int 0)))
+                (loc
+                 ((line_start 1) (col_start 23) (line_end 1) (col_end 24)
+                  (filename ""))))
+               ((value (Lit (Bool true)))
+                (loc
+                 ((line_start 1) (col_start 28) (line_end 1) (col_end 32)
+                  (filename "")))))
+              (((value Any)
+                (loc
+                 ((line_start 1) (col_start 35) (line_end 1) (col_end 36)
+                  (filename ""))))
+               ((value (Lit (Bool false)))
+                (loc
+                 ((line_start 1) (col_start 40) (line_end 1) (col_end 45)
+                  (filename ""))))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 49)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 49) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 49) (filename "")))))) |}]
 ;;
 
 (*Test binary operators *)
@@ -810,110 +1014,146 @@ let%expect_test "arithmetic operators" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value
-           (App
-            ((value (Var +))
-             (loc
-              ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
-               (filename ""))))
-            ((value (Lit (Int 1)))
-             (loc
-              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 11) (filename ""))))
-         ((value (Lit (Int 2)))
-          (loc
-           ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value
+               (App
+                ((value (Var +))
+                 (loc
+                  ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
+                   (filename ""))))
+                ((value (Lit (Int 1)))
+                 (loc
+                  ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 11)
+                (filename ""))))
+             ((value (Lit (Int 2)))
+              (loc
+               ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 13)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 13) (filename "")))))) |}];
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 13) (filename "")))))) |}];
   parse_and_show "val _ = 3 - 4";
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value
-           (App
-            ((value (Var -))
-             (loc
-              ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
-               (filename ""))))
-            ((value (Lit (Int 3)))
-             (loc
-              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 11) (filename ""))))
-         ((value (Lit (Int 4)))
-          (loc
-           ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value
+               (App
+                ((value (Var -))
+                 (loc
+                  ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
+                   (filename ""))))
+                ((value (Lit (Int 3)))
+                 (loc
+                  ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 11)
+                (filename ""))))
+             ((value (Lit (Int 4)))
+              (loc
+               ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 13)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 13) (filename "")))))) |}];
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 13) (filename "")))))) |}];
   parse_and_show "val _ = 5 * 6";
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value
-           (App
-            ((value (Var *))
-             (loc
-              ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
-               (filename ""))))
-            ((value (Lit (Int 5)))
-             (loc
-              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 11) (filename ""))))
-         ((value (Lit (Int 6)))
-          (loc
-           ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value
+               (App
+                ((value (Var *))
+                 (loc
+                  ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
+                   (filename ""))))
+                ((value (Lit (Int 5)))
+                 (loc
+                  ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 11)
+                (filename ""))))
+             ((value (Lit (Int 6)))
+              (loc
+               ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 13)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 13) (filename "")))))) |}];
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 13) (filename "")))))) |}];
   parse_and_show "val _ = 7 / 8";
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value
-           (App
-            ((value (Var /))
-             (loc
-              ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
-               (filename ""))))
-            ((value (Lit (Int 7)))
-             (loc
-              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 11) (filename ""))))
-         ((value (Lit (Int 8)))
-          (loc
-           ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value
+               (App
+                ((value (Var /))
+                 (loc
+                  ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
+                   (filename ""))))
+                ((value (Lit (Int 7)))
+                 (loc
+                  ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 11)
+                (filename ""))))
+             ((value (Lit (Int 8)))
+              (loc
+               ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 13)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 13) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 13) (filename "")))))) |}]
 ;;
 
 let%expect_test "comparison operators" =
@@ -921,164 +1161,218 @@ let%expect_test "comparison operators" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value
-           (App
-            ((value (Var =))
-             (loc
-              ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
-               (filename ""))))
-            ((value (Var x))
-             (loc
-              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 11) (filename ""))))
-         ((value (Var y))
-          (loc
-           ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value
+               (App
+                ((value (Var =))
+                 (loc
+                  ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
+                   (filename ""))))
+                ((value (Var x))
+                 (loc
+                  ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 11)
+                (filename ""))))
+             ((value (Var y))
+              (loc
+               ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 13)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 13) (filename "")))))) |}];
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 13) (filename "")))))) |}];
   parse_and_show "val _ = x <> y";
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value
-           (App
-            ((value (Var <>))
-             (loc
-              ((line_start 1) (col_start 10) (line_end 1) (col_end 12)
-               (filename ""))))
-            ((value (Var x))
-             (loc
-              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 12) (filename ""))))
-         ((value (Var y))
-          (loc
-           ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value
+               (App
+                ((value (Var <>))
+                 (loc
+                  ((line_start 1) (col_start 10) (line_end 1) (col_end 12)
+                   (filename ""))))
+                ((value (Var x))
+                 (loc
+                  ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 12)
+                (filename ""))))
+             ((value (Var y))
+              (loc
+               ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 14)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 14) (filename "")))))) |}];
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 14) (filename "")))))) |}];
   parse_and_show "val _ = x < y";
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value
-           (App
-            ((value (Var <))
-             (loc
-              ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
-               (filename ""))))
-            ((value (Var x))
-             (loc
-              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 11) (filename ""))))
-         ((value (Var y))
-          (loc
-           ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value
+               (App
+                ((value (Var <))
+                 (loc
+                  ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
+                   (filename ""))))
+                ((value (Var x))
+                 (loc
+                  ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 11)
+                (filename ""))))
+             ((value (Var y))
+              (loc
+               ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 13)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 13) (filename "")))))) |}];
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 13) (filename "")))))) |}];
   parse_and_show "val _ = x <= y";
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value
-           (App
-            ((value (Var <=))
-             (loc
-              ((line_start 1) (col_start 10) (line_end 1) (col_end 12)
-               (filename ""))))
-            ((value (Var x))
-             (loc
-              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 12) (filename ""))))
-         ((value (Var y))
-          (loc
-           ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value
+               (App
+                ((value (Var <=))
+                 (loc
+                  ((line_start 1) (col_start 10) (line_end 1) (col_end 12)
+                   (filename ""))))
+                ((value (Var x))
+                 (loc
+                  ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 12)
+                (filename ""))))
+             ((value (Var y))
+              (loc
+               ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 14)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 14) (filename "")))))) |}];
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 14) (filename "")))))) |}];
   parse_and_show "val _ = x > y";
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value
-           (App
-            ((value (Var >))
-             (loc
-              ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
-               (filename ""))))
-            ((value (Var x))
-             (loc
-              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 11) (filename ""))))
-         ((value (Var y))
-          (loc
-           ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value
+               (App
+                ((value (Var >))
+                 (loc
+                  ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
+                   (filename ""))))
+                ((value (Var x))
+                 (loc
+                  ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 11)
+                (filename ""))))
+             ((value (Var y))
+              (loc
+               ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 13)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 13) (filename "")))))) |}];
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 13) (filename "")))))) |}];
   parse_and_show "val _ = x >= y";
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value
-           (App
-            ((value (Var >=))
-             (loc
-              ((line_start 1) (col_start 10) (line_end 1) (col_end 12)
-               (filename ""))))
-            ((value (Var x))
-             (loc
-              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 12) (filename ""))))
-         ((value (Var y))
-          (loc
-           ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value
+               (App
+                ((value (Var >=))
+                 (loc
+                  ((line_start 1) (col_start 10) (line_end 1) (col_end 12)
+                   (filename ""))))
+                ((value (Var x))
+                 (loc
+                  ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 12)
+                (filename ""))))
+             ((value (Var y))
+              (loc
+               ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 14)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 14) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 14) (filename "")))))) |}]
 ;;
 
 let%expect_test "logical operators" =
@@ -1086,56 +1380,74 @@ let%expect_test "logical operators" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value
-           (App
-            ((value (Var &&))
-             (loc
-              ((line_start 1) (col_start 13) (line_end 1) (col_end 15)
-               (filename ""))))
-            ((value (Lit (Bool true)))
-             (loc
-              ((line_start 1) (col_start 8) (line_end 1) (col_end 12)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 15) (filename ""))))
-         ((value (Lit (Bool false)))
-          (loc
-           ((line_start 1) (col_start 16) (line_end 1) (col_end 21)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value
+               (App
+                ((value (Var &&))
+                 (loc
+                  ((line_start 1) (col_start 13) (line_end 1) (col_end 15)
+                   (filename ""))))
+                ((value (Lit (Bool true)))
+                 (loc
+                  ((line_start 1) (col_start 8) (line_end 1) (col_end 12)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 15)
+                (filename ""))))
+             ((value (Lit (Bool false)))
+              (loc
+               ((line_start 1) (col_start 16) (line_end 1) (col_end 21)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 21)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 21) (filename "")))))) |}];
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 21) (filename "")))))) |}];
   parse_and_show "val _ = true || false";
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value
-           (App
-            ((value (Var ||))
-             (loc
-              ((line_start 1) (col_start 13) (line_end 1) (col_end 15)
-               (filename ""))))
-            ((value (Lit (Bool true)))
-             (loc
-              ((line_start 1) (col_start 8) (line_end 1) (col_end 12)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 15) (filename ""))))
-         ((value (Lit (Bool false)))
-          (loc
-           ((line_start 1) (col_start 16) (line_end 1) (col_end 21)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value
+               (App
+                ((value (Var ||))
+                 (loc
+                  ((line_start 1) (col_start 13) (line_end 1) (col_end 15)
+                   (filename ""))))
+                ((value (Lit (Bool true)))
+                 (loc
+                  ((line_start 1) (col_start 8) (line_end 1) (col_end 12)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 15)
+                (filename ""))))
+             ((value (Lit (Bool false)))
+              (loc
+               ((line_start 1) (col_start 16) (line_end 1) (col_end 21)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 21)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 21) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 21) (filename "")))))) |}]
 ;;
 
 (*Test operator precedence *)
@@ -1144,47 +1456,56 @@ let%expect_test "precedence: multiplication before addition" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value
-           (App
-            ((value (Var +))
-             (loc
-              ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
-               (filename ""))))
-            ((value (Lit (Int 1)))
-             (loc
-              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 11) (filename ""))))
-         ((value
-           (App
-            ((value
-              (App
-               ((value (Var *))
-                (loc
-                 ((line_start 1) (col_start 14) (line_end 1) (col_end 15)
-                  (filename ""))))
-               ((value (Lit (Int 2)))
-                (loc
-                 ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
-                  (filename ""))))))
-             (loc
-              ((line_start 1) (col_start 12) (line_end 1) (col_end 15)
-               (filename ""))))
-            ((value (Lit (Int 3)))
-             (loc
-              ((line_start 1) (col_start 16) (line_end 1) (col_end 17)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 12) (line_end 1) (col_end 17)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value
+               (App
+                ((value (Var +))
+                 (loc
+                  ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
+                   (filename ""))))
+                ((value (Lit (Int 1)))
+                 (loc
+                  ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 11)
+                (filename ""))))
+             ((value
+               (App
+                ((value
+                  (App
+                   ((value (Var *))
+                    (loc
+                     ((line_start 1) (col_start 14) (line_end 1) (col_end 15)
+                      (filename ""))))
+                   ((value (Lit (Int 2)))
+                    (loc
+                     ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
+                      (filename ""))))))
+                 (loc
+                  ((line_start 1) (col_start 12) (line_end 1) (col_end 15)
+                   (filename ""))))
+                ((value (Lit (Int 3)))
+                 (loc
+                  ((line_start 1) (col_start 16) (line_end 1) (col_end 17)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 12) (line_end 1) (col_end 17)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 17)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 17) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 17) (filename "")))))) |}]
 ;;
 
 let%expect_test "precedence: parentheses override" =
@@ -1192,47 +1513,56 @@ let%expect_test "precedence: parentheses override" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value
-           (App
-            ((value (Var *))
-             (loc
-              ((line_start 1) (col_start 16) (line_end 1) (col_end 17)
-               (filename ""))))
-            ((value
-              (App
-               ((value
-                 (App
-                  ((value (Var +))
-                   (loc
-                    ((line_start 1) (col_start 11) (line_end 1) (col_end 12)
-                     (filename ""))))
-                  ((value (Lit (Int 1)))
-                   (loc
-                    ((line_start 1) (col_start 9) (line_end 1) (col_end 10)
-                     (filename ""))))))
-                (loc
-                 ((line_start 1) (col_start 9) (line_end 1) (col_end 12)
-                  (filename ""))))
-               ((value (Lit (Int 2)))
-                (loc
-                 ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
-                  (filename ""))))))
-             (loc
-              ((line_start 1) (col_start 8) (line_end 1) (col_end 15)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 17) (filename ""))))
-         ((value (Lit (Int 3)))
-          (loc
-           ((line_start 1) (col_start 18) (line_end 1) (col_end 19)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value
+               (App
+                ((value (Var *))
+                 (loc
+                  ((line_start 1) (col_start 16) (line_end 1) (col_end 17)
+                   (filename ""))))
+                ((value
+                  (App
+                   ((value
+                     (App
+                      ((value (Var +))
+                       (loc
+                        ((line_start 1) (col_start 11) (line_end 1) (col_end 12)
+                         (filename ""))))
+                      ((value (Lit (Int 1)))
+                       (loc
+                        ((line_start 1) (col_start 9) (line_end 1) (col_end 10)
+                         (filename ""))))))
+                    (loc
+                     ((line_start 1) (col_start 9) (line_end 1) (col_end 12)
+                      (filename ""))))
+                   ((value (Lit (Int 2)))
+                    (loc
+                     ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+                      (filename ""))))))
+                 (loc
+                  ((line_start 1) (col_start 8) (line_end 1) (col_end 15)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 17)
+                (filename ""))))
+             ((value (Lit (Int 3)))
+              (loc
+               ((line_start 1) (col_start 18) (line_end 1) (col_end 19)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 19)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 19) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 19) (filename "")))))) |}]
 ;;
 
 let%expect_test "precedence: comparison before logical" =
@@ -1240,65 +1570,74 @@ let%expect_test "precedence: comparison before logical" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value
-           (App
-            ((value (Var &&))
-             (loc
-              ((line_start 1) (col_start 14) (line_end 1) (col_end 16)
-               (filename ""))))
-            ((value
-              (App
-               ((value
-                 (App
-                  ((value (Var >))
-                   (loc
-                    ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
-                     (filename ""))))
-                  ((value (Var x))
-                   (loc
-                    ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
-                     (filename ""))))))
-                (loc
-                 ((line_start 1) (col_start 8) (line_end 1) (col_end 11)
-                  (filename ""))))
-               ((value (Lit (Int 0)))
-                (loc
-                 ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
-                  (filename ""))))))
-             (loc
-              ((line_start 1) (col_start 8) (line_end 1) (col_end 13)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 16) (filename ""))))
-         ((value
-           (App
-            ((value
-              (App
-               ((value (Var <))
-                (loc
-                 ((line_start 1) (col_start 19) (line_end 1) (col_end 20)
-                  (filename ""))))
-               ((value (Var y))
-                (loc
-                 ((line_start 1) (col_start 17) (line_end 1) (col_end 18)
-                  (filename ""))))))
-             (loc
-              ((line_start 1) (col_start 17) (line_end 1) (col_end 20)
-               (filename ""))))
-            ((value (Lit (Int 10)))
-             (loc
-              ((line_start 1) (col_start 21) (line_end 1) (col_end 23)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 17) (line_end 1) (col_end 23)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value
+               (App
+                ((value (Var &&))
+                 (loc
+                  ((line_start 1) (col_start 14) (line_end 1) (col_end 16)
+                   (filename ""))))
+                ((value
+                  (App
+                   ((value
+                     (App
+                      ((value (Var >))
+                       (loc
+                        ((line_start 1) (col_start 10) (line_end 1) (col_end 11)
+                         (filename ""))))
+                      ((value (Var x))
+                       (loc
+                        ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+                         (filename ""))))))
+                    (loc
+                     ((line_start 1) (col_start 8) (line_end 1) (col_end 11)
+                      (filename ""))))
+                   ((value (Lit (Int 0)))
+                    (loc
+                     ((line_start 1) (col_start 12) (line_end 1) (col_end 13)
+                      (filename ""))))))
+                 (loc
+                  ((line_start 1) (col_start 8) (line_end 1) (col_end 13)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 16)
+                (filename ""))))
+             ((value
+               (App
+                ((value
+                  (App
+                   ((value (Var <))
+                    (loc
+                     ((line_start 1) (col_start 19) (line_end 1) (col_end 20)
+                      (filename ""))))
+                   ((value (Var y))
+                    (loc
+                     ((line_start 1) (col_start 17) (line_end 1) (col_end 18)
+                      (filename ""))))))
+                 (loc
+                  ((line_start 1) (col_start 17) (line_end 1) (col_end 20)
+                   (filename ""))))
+                ((value (Lit (Int 10)))
+                 (loc
+                  ((line_start 1) (col_start 21) (line_end 1) (col_end 23)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 17) (line_end 1) (col_end 23)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 23)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 23) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 23) (filename "")))))) |}]
 ;;
 
 (*Test associativity *)
@@ -1307,47 +1646,56 @@ let%expect_test "left associativity: subtraction" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value
-           (App
-            ((value (Var -))
-             (loc
-              ((line_start 1) (col_start 15) (line_end 1) (col_end 16)
-               (filename ""))))
-            ((value
-              (App
-               ((value
-                 (App
-                  ((value (Var -))
-                   (loc
-                    ((line_start 1) (col_start 11) (line_end 1) (col_end 12)
-                     (filename ""))))
-                  ((value (Lit (Int 10)))
-                   (loc
-                    ((line_start 1) (col_start 8) (line_end 1) (col_end 10)
-                     (filename ""))))))
-                (loc
-                 ((line_start 1) (col_start 8) (line_end 1) (col_end 12)
-                  (filename ""))))
-               ((value (Lit (Int 5)))
-                (loc
-                 ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
-                  (filename ""))))))
-             (loc
-              ((line_start 1) (col_start 8) (line_end 1) (col_end 14)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 16) (filename ""))))
-         ((value (Lit (Int 2)))
-          (loc
-           ((line_start 1) (col_start 17) (line_end 1) (col_end 18)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value
+               (App
+                ((value (Var -))
+                 (loc
+                  ((line_start 1) (col_start 15) (line_end 1) (col_end 16)
+                   (filename ""))))
+                ((value
+                  (App
+                   ((value
+                     (App
+                      ((value (Var -))
+                       (loc
+                        ((line_start 1) (col_start 11) (line_end 1) (col_end 12)
+                         (filename ""))))
+                      ((value (Lit (Int 10)))
+                       (loc
+                        ((line_start 1) (col_start 8) (line_end 1) (col_end 10)
+                         (filename ""))))))
+                    (loc
+                     ((line_start 1) (col_start 8) (line_end 1) (col_end 12)
+                      (filename ""))))
+                   ((value (Lit (Int 5)))
+                    (loc
+                     ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+                      (filename ""))))))
+                 (loc
+                  ((line_start 1) (col_start 8) (line_end 1) (col_end 14)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 16)
+                (filename ""))))
+             ((value (Lit (Int 2)))
+              (loc
+               ((line_start 1) (col_start 17) (line_end 1) (col_end 18)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 18)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 18) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 18) (filename "")))))) |}]
 ;;
 
 let%expect_test "right associativity: logical and" =
@@ -1355,47 +1703,56 @@ let%expect_test "right associativity: logical and" =
   [%expect
     {|
     ((Val
-      ((value Any)
-       (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
       ((value
-        (App
-         ((value
-           (App
-            ((value (Var &&))
-             (loc
-              ((line_start 1) (col_start 10) (line_end 1) (col_end 12)
-               (filename ""))))
-            ((value (Var a))
-             (loc
-              ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 8) (line_end 1) (col_end 12) (filename ""))))
-         ((value
-           (App
-            ((value
-              (App
-               ((value (Var &&))
-                (loc
-                 ((line_start 1) (col_start 15) (line_end 1) (col_end 17)
-                  (filename ""))))
-               ((value (Var b))
-                (loc
-                 ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
-                  (filename ""))))))
-             (loc
-              ((line_start 1) (col_start 13) (line_end 1) (col_end 17)
-               (filename ""))))
-            ((value (Var c))
-             (loc
-              ((line_start 1) (col_start 18) (line_end 1) (col_end 19)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 13) (line_end 1) (col_end 19)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (App
+             ((value
+               (App
+                ((value (Var &&))
+                 (loc
+                  ((line_start 1) (col_start 10) (line_end 1) (col_end 12)
+                   (filename ""))))
+                ((value (Var a))
+                 (loc
+                  ((line_start 1) (col_start 8) (line_end 1) (col_end 9)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 8) (line_end 1) (col_end 12)
+                (filename ""))))
+             ((value
+               (App
+                ((value
+                  (App
+                   ((value (Var &&))
+                    (loc
+                     ((line_start 1) (col_start 15) (line_end 1) (col_end 17)
+                      (filename ""))))
+                   ((value (Var b))
+                    (loc
+                     ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+                      (filename ""))))))
+                 (loc
+                  ((line_start 1) (col_start 13) (line_end 1) (col_end 17)
+                   (filename ""))))
+                ((value (Var c))
+                 (loc
+                  ((line_start 1) (col_start 18) (line_end 1) (col_end 19)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 13) (line_end 1) (col_end 19)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 19)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 19) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 19) (filename "")))))) |}]
 ;;
 
 (*Test type declarations *)
@@ -1466,12 +1823,20 @@ let%expect_test "top-level val" =
   [%expect
     {|
     ((Val
-      ((value (Var x))
+      ((value
+        ((val_rec false)
+         (val_pat
+          ((value (Var x))
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value (Lit (Int 42)))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 10)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename ""))))
-      ((value (Lit (Int 42)))
-       (loc
-        ((line_start 1) (col_start 8) (line_end 1) (col_end 10) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 10) (filename "")))))) |}]
 ;;
 
 let%expect_test "top-level recursive val" =
@@ -1479,95 +1844,107 @@ let%expect_test "top-level recursive val" =
     "val rec factorial = fun n -> if n = 0 then 1 else n * factorial (n - 1) end";
   [%expect
     {|
-    ((Val_rec factorial ()
+    ((Val
       ((value
-        (Fun
-         ((value (Var n))
-          (loc
-           ((line_start 1) (col_start 24) (line_end 1) (col_end 25)
-            (filename ""))))
-         ((value
-           (If
-            ((value
-              (App
-               ((value
-                 (App
-                  ((value (Var =))
-                   (loc
-                    ((line_start 1) (col_start 34) (line_end 1) (col_end 35)
-                     (filename ""))))
-                  ((value (Var n))
-                   (loc
-                    ((line_start 1) (col_start 32) (line_end 1) (col_end 33)
-                     (filename ""))))))
-                (loc
-                 ((line_start 1) (col_start 32) (line_end 1) (col_end 35)
-                  (filename ""))))
-               ((value (Lit (Int 0)))
-                (loc
-                 ((line_start 1) (col_start 36) (line_end 1) (col_end 37)
-                  (filename ""))))))
-             (loc
-              ((line_start 1) (col_start 32) (line_end 1) (col_end 37)
-               (filename ""))))
-            ((value (Lit (Int 1)))
-             (loc
-              ((line_start 1) (col_start 43) (line_end 1) (col_end 44)
-               (filename ""))))
-            ((value
-              (App
-               ((value
-                 (App
-                  ((value (Var *))
-                   (loc
-                    ((line_start 1) (col_start 52) (line_end 1) (col_end 53)
-                     (filename ""))))
-                  ((value (Var n))
-                   (loc
-                    ((line_start 1) (col_start 50) (line_end 1) (col_end 51)
-                     (filename ""))))))
-                (loc
-                 ((line_start 1) (col_start 50) (line_end 1) (col_end 53)
-                  (filename ""))))
-               ((value
-                 (App
-                  ((value (Var factorial))
-                   (loc
-                    ((line_start 1) (col_start 54) (line_end 1) (col_end 63)
-                     (filename ""))))
-                  ((value
-                    (App
-                     ((value
-                       (App
-                        ((value (Var -))
-                         (loc
-                          ((line_start 1) (col_start 67) (line_end 1)
-                           (col_end 68) (filename ""))))
-                        ((value (Var n))
-                         (loc
-                          ((line_start 1) (col_start 65) (line_end 1)
-                           (col_end 66) (filename ""))))))
-                      (loc
-                       ((line_start 1) (col_start 65) (line_end 1) (col_end 68)
-                        (filename ""))))
-                     ((value (Lit (Int 1)))
-                      (loc
-                       ((line_start 1) (col_start 69) (line_end 1) (col_end 70)
-                        (filename ""))))))
-                   (loc
-                    ((line_start 1) (col_start 64) (line_end 1) (col_end 71)
-                     (filename ""))))))
-                (loc
-                 ((line_start 1) (col_start 54) (line_end 1) (col_end 71)
-                  (filename ""))))))
-             (loc
-              ((line_start 1) (col_start 50) (line_end 1) (col_end 71)
-               (filename ""))))))
-          (loc
-           ((line_start 1) (col_start 29) (line_end 1) (col_end 75)
-            (filename ""))))))
+        ((val_rec true)
+         (val_pat
+          ((value (Var factorial))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 17)
+             (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (Fun
+             ((value (Var n))
+              (loc
+               ((line_start 1) (col_start 24) (line_end 1) (col_end 25)
+                (filename ""))))
+             ((value
+               (If
+                ((value
+                  (App
+                   ((value
+                     (App
+                      ((value (Var =))
+                       (loc
+                        ((line_start 1) (col_start 34) (line_end 1) (col_end 35)
+                         (filename ""))))
+                      ((value (Var n))
+                       (loc
+                        ((line_start 1) (col_start 32) (line_end 1) (col_end 33)
+                         (filename ""))))))
+                    (loc
+                     ((line_start 1) (col_start 32) (line_end 1) (col_end 35)
+                      (filename ""))))
+                   ((value (Lit (Int 0)))
+                    (loc
+                     ((line_start 1) (col_start 36) (line_end 1) (col_end 37)
+                      (filename ""))))))
+                 (loc
+                  ((line_start 1) (col_start 32) (line_end 1) (col_end 37)
+                   (filename ""))))
+                ((value (Lit (Int 1)))
+                 (loc
+                  ((line_start 1) (col_start 43) (line_end 1) (col_end 44)
+                   (filename ""))))
+                ((value
+                  (App
+                   ((value
+                     (App
+                      ((value (Var *))
+                       (loc
+                        ((line_start 1) (col_start 52) (line_end 1) (col_end 53)
+                         (filename ""))))
+                      ((value (Var n))
+                       (loc
+                        ((line_start 1) (col_start 50) (line_end 1) (col_end 51)
+                         (filename ""))))))
+                    (loc
+                     ((line_start 1) (col_start 50) (line_end 1) (col_end 53)
+                      (filename ""))))
+                   ((value
+                     (App
+                      ((value (Var factorial))
+                       (loc
+                        ((line_start 1) (col_start 54) (line_end 1) (col_end 63)
+                         (filename ""))))
+                      ((value
+                        (App
+                         ((value
+                           (App
+                            ((value (Var -))
+                             (loc
+                              ((line_start 1) (col_start 67) (line_end 1)
+                               (col_end 68) (filename ""))))
+                            ((value (Var n))
+                             (loc
+                              ((line_start 1) (col_start 65) (line_end 1)
+                               (col_end 66) (filename ""))))))
+                          (loc
+                           ((line_start 1) (col_start 65) (line_end 1)
+                            (col_end 68) (filename ""))))
+                         ((value (Lit (Int 1)))
+                          (loc
+                           ((line_start 1) (col_start 69) (line_end 1)
+                            (col_end 70) (filename ""))))))
+                       (loc
+                        ((line_start 1) (col_start 64) (line_end 1) (col_end 71)
+                         (filename ""))))))
+                    (loc
+                     ((line_start 1) (col_start 54) (line_end 1) (col_end 71)
+                      (filename ""))))))
+                 (loc
+                  ((line_start 1) (col_start 50) (line_end 1) (col_end 71)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 29) (line_end 1) (col_end 75)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 24) (line_end 1) (col_end 75)
+             (filename "")))))))
        (loc
-        ((line_start 1) (col_start 24) (line_end 1) (col_end 75) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 75) (filename "")))))) |}]
 ;;
 
 (*Test complete programs *)
@@ -1594,73 +1971,83 @@ val map_option = fun f -> fun opt ->
        (loc
         ((line_start 2) (col_start 5) (line_end 2) (col_end 34) (filename "")))))
      (Val
-      ((value (Var map_option))
-       (loc
-        ((line_start 4) (col_start 4) (line_end 4) (col_end 14) (filename ""))))
       ((value
-        (Fun
-         ((value (Var f))
-          (loc
-           ((line_start 4) (col_start 21) (line_end 4) (col_end 22)
-            (filename ""))))
-         ((value
-           (Fun
-            ((value (Var opt))
-             (loc
-              ((line_start 4) (col_start 30) (line_end 4) (col_end 33)
-               (filename ""))))
-            ((value
-              (Match
-               ((value (Var opt))
-                (loc
-                 ((line_start 5) (col_start 8) (line_end 5) (col_end 11)
-                  (filename ""))))
-               ((((value (Con None ()))
-                  (loc
-                   ((line_start 6) (col_start 4) (line_end 6) (col_end 8)
-                    (filename ""))))
-                 ((value (Con None ()))
-                  (loc
-                   ((line_start 6) (col_start 12) (line_end 6) (col_end 16)
-                    (filename "")))))
-                (((value
-                   (Con Some
-                    (((value (Var x))
+        ((val_rec false)
+         (val_pat
+          ((value (Var map_option))
+           (loc
+            ((line_start 4) (col_start 4) (line_end 4) (col_end 14)
+             (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (Fun
+             ((value (Var f))
+              (loc
+               ((line_start 4) (col_start 21) (line_end 4) (col_end 22)
+                (filename ""))))
+             ((value
+               (Fun
+                ((value (Var opt))
+                 (loc
+                  ((line_start 4) (col_start 30) (line_end 4) (col_end 33)
+                   (filename ""))))
+                ((value
+                  (Match
+                   ((value (Var opt))
+                    (loc
+                     ((line_start 5) (col_start 8) (line_end 5) (col_end 11)
+                      (filename ""))))
+                   ((((value (Con None ()))
                       (loc
-                       ((line_start 7) (col_start 9) (line_end 7) (col_end 10)
-                        (filename "")))))))
-                  (loc
-                   ((line_start 7) (col_start 4) (line_end 7) (col_end 10)
-                    (filename ""))))
-                 ((value
-                   (App
-                    ((value (Con Some ()))
-                     (loc
-                      ((line_start 7) (col_start 14) (line_end 7) (col_end 18)
-                       (filename ""))))
-                    ((value
-                      (App
-                       ((value (Var f))
-                        (loc
-                         ((line_start 7) (col_start 20) (line_end 7) (col_end 21)
-                          (filename ""))))
-                       ((value (Var x))
-                        (loc
-                         ((line_start 7) (col_start 22) (line_end 7) (col_end 23)
-                          (filename ""))))))
-                     (loc
-                      ((line_start 7) (col_start 19) (line_end 7) (col_end 24)
-                       (filename ""))))))
-                  (loc
-                   ((line_start 7) (col_start 14) (line_end 7) (col_end 24)
-                    (filename ""))))))))
-             (loc
-              ((line_start 5) (col_start 2) (line_end 8) (col_end 5)
-               (filename ""))))))
-          (loc
-           ((line_start 4) (col_start 30) (line_end 8) (col_end 5) (filename ""))))))
+                       ((line_start 6) (col_start 4) (line_end 6) (col_end 8)
+                        (filename ""))))
+                     ((value (Con None ()))
+                      (loc
+                       ((line_start 6) (col_start 12) (line_end 6) (col_end 16)
+                        (filename "")))))
+                    (((value
+                       (Con Some
+                        (((value (Var x))
+                          (loc
+                           ((line_start 7) (col_start 9) (line_end 7)
+                            (col_end 10) (filename "")))))))
+                      (loc
+                       ((line_start 7) (col_start 4) (line_end 7) (col_end 10)
+                        (filename ""))))
+                     ((value
+                       (App
+                        ((value (Con Some ()))
+                         (loc
+                          ((line_start 7) (col_start 14) (line_end 7)
+                           (col_end 18) (filename ""))))
+                        ((value
+                          (App
+                           ((value (Var f))
+                            (loc
+                             ((line_start 7) (col_start 20) (line_end 7)
+                              (col_end 21) (filename ""))))
+                           ((value (Var x))
+                            (loc
+                             ((line_start 7) (col_start 22) (line_end 7)
+                              (col_end 23) (filename ""))))))
+                         (loc
+                          ((line_start 7) (col_start 19) (line_end 7)
+                           (col_end 24) (filename ""))))))
+                      (loc
+                       ((line_start 7) (col_start 14) (line_end 7) (col_end 24)
+                        (filename ""))))))))
+                 (loc
+                  ((line_start 5) (col_start 2) (line_end 8) (col_end 5)
+                   (filename ""))))))
+              (loc
+               ((line_start 4) (col_start 30) (line_end 8) (col_end 5)
+                (filename ""))))))
+           (loc
+            ((line_start 4) (col_start 21) (line_end 8) (col_end 5)
+             (filename "")))))))
        (loc
-        ((line_start 4) (col_start 21) (line_end 8) (col_end 5) (filename "")))))) |}]
+        ((line_start 4) (col_start 0) (line_end 8) (col_end 5) (filename "")))))) |}]
 ;;
 
 let%expect_test "program: list type and functions" =
@@ -1692,182 +2079,207 @@ val rec length = fun lst ->
              (con_arg ((Tuple ((Var 'a) (Con list ((Var 'a)))))))))))))
        (loc
         ((line_start 2) (col_start 5) (line_end 2) (col_end 41) (filename "")))))
-     (Val_rec map ()
+     (Val
       ((value
-        (Fun
-         ((value (Var f))
-          (loc
-           ((line_start 4) (col_start 18) (line_end 4) (col_end 19)
-            (filename ""))))
-         ((value
-           (Fun
-            ((value (Var lst))
-             (loc
-              ((line_start 4) (col_start 27) (line_end 4) (col_end 30)
-               (filename ""))))
-            ((value
-              (Match
-               ((value (Var lst))
-                (loc
-                 ((line_start 5) (col_start 8) (line_end 5) (col_end 11)
-                  (filename ""))))
-               ((((value (Con Nil ()))
-                  (loc
-                   ((line_start 6) (col_start 4) (line_end 6) (col_end 7)
-                    (filename ""))))
-                 ((value (Con Nil ()))
-                  (loc
-                   ((line_start 6) (col_start 11) (line_end 6) (col_end 14)
-                    (filename "")))))
-                (((value
-                   (Con Cons
-                    (((value
-                       (Tuple
-                        (((value (Var x))
-                          (loc
-                           ((line_start 7) (col_start 10) (line_end 7)
-                            (col_end 11) (filename ""))))
-                         ((value (Var xs))
-                          (loc
-                           ((line_start 7) (col_start 13) (line_end 7)
-                            (col_end 15) (filename "")))))))
+        ((val_rec true)
+         (val_pat
+          ((value (Var map))
+           (loc
+            ((line_start 4) (col_start 8) (line_end 4) (col_end 11)
+             (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (Fun
+             ((value (Var f))
+              (loc
+               ((line_start 4) (col_start 18) (line_end 4) (col_end 19)
+                (filename ""))))
+             ((value
+               (Fun
+                ((value (Var lst))
+                 (loc
+                  ((line_start 4) (col_start 27) (line_end 4) (col_end 30)
+                   (filename ""))))
+                ((value
+                  (Match
+                   ((value (Var lst))
+                    (loc
+                     ((line_start 5) (col_start 8) (line_end 5) (col_end 11)
+                      (filename ""))))
+                   ((((value (Con Nil ()))
                       (loc
-                       ((line_start 7) (col_start 9) (line_end 7) (col_end 16)
-                        (filename "")))))))
-                  (loc
-                   ((line_start 7) (col_start 4) (line_end 7) (col_end 16)
-                    (filename ""))))
-                 ((value
-                   (App
-                    ((value (Con Cons ()))
-                     (loc
-                      ((line_start 7) (col_start 20) (line_end 7) (col_end 24)
-                       (filename ""))))
-                    ((value
-                      (Tuple
-                       (((value
-                          (App
-                           ((value (Var f))
-                            (loc
-                             ((line_start 7) (col_start 26) (line_end 7)
-                              (col_end 27) (filename ""))))
-                           ((value (Var x))
-                            (loc
-                             ((line_start 7) (col_start 28) (line_end 7)
-                              (col_end 29) (filename ""))))))
+                       ((line_start 6) (col_start 4) (line_end 6) (col_end 7)
+                        (filename ""))))
+                     ((value (Con Nil ()))
+                      (loc
+                       ((line_start 6) (col_start 11) (line_end 6) (col_end 14)
+                        (filename "")))))
+                    (((value
+                       (Con Cons
+                        (((value
+                           (Tuple
+                            (((value (Var x))
+                              (loc
+                               ((line_start 7) (col_start 10) (line_end 7)
+                                (col_end 11) (filename ""))))
+                             ((value (Var xs))
+                              (loc
+                               ((line_start 7) (col_start 13) (line_end 7)
+                                (col_end 15) (filename "")))))))
+                          (loc
+                           ((line_start 7) (col_start 9) (line_end 7)
+                            (col_end 16) (filename "")))))))
+                      (loc
+                       ((line_start 7) (col_start 4) (line_end 7) (col_end 16)
+                        (filename ""))))
+                     ((value
+                       (App
+                        ((value (Con Cons ()))
                          (loc
-                          ((line_start 7) (col_start 26) (line_end 7)
-                           (col_end 29) (filename ""))))
+                          ((line_start 7) (col_start 20) (line_end 7)
+                           (col_end 24) (filename ""))))
                         ((value
-                          (App
-                           ((value
-                             (App
-                              ((value (Var map))
-                               (loc
-                                ((line_start 7) (col_start 31) (line_end 7)
-                                 (col_end 34) (filename ""))))
-                              ((value (Var f))
-                               (loc
-                                ((line_start 7) (col_start 35) (line_end 7)
-                                 (col_end 36) (filename ""))))))
-                            (loc
-                             ((line_start 7) (col_start 31) (line_end 7)
-                              (col_end 36) (filename ""))))
-                           ((value (Var xs))
-                            (loc
-                             ((line_start 7) (col_start 37) (line_end 7)
-                              (col_end 39) (filename ""))))))
+                          (Tuple
+                           (((value
+                              (App
+                               ((value (Var f))
+                                (loc
+                                 ((line_start 7) (col_start 26) (line_end 7)
+                                  (col_end 27) (filename ""))))
+                               ((value (Var x))
+                                (loc
+                                 ((line_start 7) (col_start 28) (line_end 7)
+                                  (col_end 29) (filename ""))))))
+                             (loc
+                              ((line_start 7) (col_start 26) (line_end 7)
+                               (col_end 29) (filename ""))))
+                            ((value
+                              (App
+                               ((value
+                                 (App
+                                  ((value (Var map))
+                                   (loc
+                                    ((line_start 7) (col_start 31) (line_end 7)
+                                     (col_end 34) (filename ""))))
+                                  ((value (Var f))
+                                   (loc
+                                    ((line_start 7) (col_start 35) (line_end 7)
+                                     (col_end 36) (filename ""))))))
+                                (loc
+                                 ((line_start 7) (col_start 31) (line_end 7)
+                                  (col_end 36) (filename ""))))
+                               ((value (Var xs))
+                                (loc
+                                 ((line_start 7) (col_start 37) (line_end 7)
+                                  (col_end 39) (filename ""))))))
+                             (loc
+                              ((line_start 7) (col_start 31) (line_end 7)
+                               (col_end 39) (filename "")))))))
                          (loc
-                          ((line_start 7) (col_start 31) (line_end 7)
-                           (col_end 39) (filename "")))))))
-                     (loc
-                      ((line_start 7) (col_start 25) (line_end 7) (col_end 40)
-                       (filename ""))))))
-                  (loc
-                   ((line_start 7) (col_start 20) (line_end 7) (col_end 40)
-                    (filename ""))))))))
-             (loc
-              ((line_start 5) (col_start 2) (line_end 8) (col_end 5)
-               (filename ""))))))
-          (loc
-           ((line_start 4) (col_start 27) (line_end 8) (col_end 5) (filename ""))))))
+                          ((line_start 7) (col_start 25) (line_end 7)
+                           (col_end 40) (filename ""))))))
+                      (loc
+                       ((line_start 7) (col_start 20) (line_end 7) (col_end 40)
+                        (filename ""))))))))
+                 (loc
+                  ((line_start 5) (col_start 2) (line_end 8) (col_end 5)
+                   (filename ""))))))
+              (loc
+               ((line_start 4) (col_start 27) (line_end 8) (col_end 5)
+                (filename ""))))))
+           (loc
+            ((line_start 4) (col_start 18) (line_end 8) (col_end 5)
+             (filename "")))))))
        (loc
-        ((line_start 4) (col_start 18) (line_end 8) (col_end 5) (filename "")))))
-     (Val_rec length ()
+        ((line_start 4) (col_start 0) (line_end 8) (col_end 5) (filename "")))))
+     (Val
       ((value
-        (Fun
-         ((value (Var lst))
-          (loc
-           ((line_start 10) (col_start 21) (line_end 10) (col_end 24)
-            (filename ""))))
-         ((value
-           (Match
-            ((value (Var lst))
-             (loc
-              ((line_start 11) (col_start 8) (line_end 11) (col_end 11)
-               (filename ""))))
-            ((((value (Con Nil ()))
-               (loc
-                ((line_start 12) (col_start 4) (line_end 12) (col_end 7)
-                 (filename ""))))
-              ((value (Lit (Int 0)))
-               (loc
-                ((line_start 12) (col_start 11) (line_end 12) (col_end 12)
-                 (filename "")))))
-             (((value
-                (Con Cons
-                 (((value
-                    (Tuple
-                     (((value Any)
-                       (loc
-                        ((line_start 13) (col_start 10) (line_end 13)
-                         (col_end 11) (filename ""))))
-                      ((value (Var xs))
-                       (loc
-                        ((line_start 13) (col_start 13) (line_end 13)
-                         (col_end 15) (filename "")))))))
+        ((val_rec true)
+         (val_pat
+          ((value (Var length))
+           (loc
+            ((line_start 10) (col_start 8) (line_end 10) (col_end 14)
+             (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (Fun
+             ((value (Var lst))
+              (loc
+               ((line_start 10) (col_start 21) (line_end 10) (col_end 24)
+                (filename ""))))
+             ((value
+               (Match
+                ((value (Var lst))
+                 (loc
+                  ((line_start 11) (col_start 8) (line_end 11) (col_end 11)
+                   (filename ""))))
+                ((((value (Con Nil ()))
                    (loc
-                    ((line_start 13) (col_start 9) (line_end 13) (col_end 16)
-                     (filename "")))))))
-               (loc
-                ((line_start 13) (col_start 4) (line_end 13) (col_end 16)
-                 (filename ""))))
-              ((value
-                (App
-                 ((value
-                   (App
-                    ((value (Var +))
-                     (loc
-                      ((line_start 13) (col_start 22) (line_end 13) (col_end 23)
-                       (filename ""))))
-                    ((value (Lit (Int 1)))
-                     (loc
-                      ((line_start 13) (col_start 20) (line_end 13) (col_end 21)
-                       (filename ""))))))
-                  (loc
-                   ((line_start 13) (col_start 20) (line_end 13) (col_end 23)
-                    (filename ""))))
-                 ((value
-                   (App
-                    ((value (Var length))
-                     (loc
-                      ((line_start 13) (col_start 24) (line_end 13) (col_end 30)
-                       (filename ""))))
-                    ((value (Var xs))
-                     (loc
-                      ((line_start 13) (col_start 31) (line_end 13) (col_end 33)
-                       (filename ""))))))
-                  (loc
-                   ((line_start 13) (col_start 24) (line_end 13) (col_end 33)
-                    (filename ""))))))
-               (loc
-                ((line_start 13) (col_start 20) (line_end 13) (col_end 33)
-                 (filename ""))))))))
-          (loc
-           ((line_start 11) (col_start 2) (line_end 14) (col_end 5)
-            (filename ""))))))
+                    ((line_start 12) (col_start 4) (line_end 12) (col_end 7)
+                     (filename ""))))
+                  ((value (Lit (Int 0)))
+                   (loc
+                    ((line_start 12) (col_start 11) (line_end 12) (col_end 12)
+                     (filename "")))))
+                 (((value
+                    (Con Cons
+                     (((value
+                        (Tuple
+                         (((value Any)
+                           (loc
+                            ((line_start 13) (col_start 10) (line_end 13)
+                             (col_end 11) (filename ""))))
+                          ((value (Var xs))
+                           (loc
+                            ((line_start 13) (col_start 13) (line_end 13)
+                             (col_end 15) (filename "")))))))
+                       (loc
+                        ((line_start 13) (col_start 9) (line_end 13) (col_end 16)
+                         (filename "")))))))
+                   (loc
+                    ((line_start 13) (col_start 4) (line_end 13) (col_end 16)
+                     (filename ""))))
+                  ((value
+                    (App
+                     ((value
+                       (App
+                        ((value (Var +))
+                         (loc
+                          ((line_start 13) (col_start 22) (line_end 13)
+                           (col_end 23) (filename ""))))
+                        ((value (Lit (Int 1)))
+                         (loc
+                          ((line_start 13) (col_start 20) (line_end 13)
+                           (col_end 21) (filename ""))))))
+                      (loc
+                       ((line_start 13) (col_start 20) (line_end 13) (col_end 23)
+                        (filename ""))))
+                     ((value
+                       (App
+                        ((value (Var length))
+                         (loc
+                          ((line_start 13) (col_start 24) (line_end 13)
+                           (col_end 30) (filename ""))))
+                        ((value (Var xs))
+                         (loc
+                          ((line_start 13) (col_start 31) (line_end 13)
+                           (col_end 33) (filename ""))))))
+                      (loc
+                       ((line_start 13) (col_start 24) (line_end 13) (col_end 33)
+                        (filename ""))))))
+                   (loc
+                    ((line_start 13) (col_start 20) (line_end 13) (col_end 33)
+                     (filename ""))))))))
+              (loc
+               ((line_start 11) (col_start 2) (line_end 14) (col_end 5)
+                (filename ""))))))
+           (loc
+            ((line_start 10) (col_start 21) (line_end 14) (col_end 5)
+             (filename "")))))))
        (loc
-        ((line_start 10) (col_start 21) (line_end 14) (col_end 5) (filename "")))))) |}]
+        ((line_start 10) (col_start 0) (line_end 14) (col_end 5) (filename "")))))) |}]
 ;;
 
 let%expect_test "program: polymorphic functions" =
@@ -1880,98 +2292,123 @@ val compose = fun f -> fun g -> fun x -> f (g x)
   [%expect
     {|
     ((Val
-      ((value (Var id))
-       (loc
-        ((line_start 2) (col_start 4) (line_end 2) (col_end 6) (filename ""))))
       ((value
-        (Fun
-         ((value (Var x))
-          (loc
-           ((line_start 2) (col_start 13) (line_end 2) (col_end 14)
-            (filename ""))))
-         ((value (Var x))
-          (loc
-           ((line_start 2) (col_start 18) (line_end 2) (col_end 19)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value (Var id))
+           (loc
+            ((line_start 2) (col_start 4) (line_end 2) (col_end 6) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (Fun
+             ((value (Var x))
+              (loc
+               ((line_start 2) (col_start 13) (line_end 2) (col_end 14)
+                (filename ""))))
+             ((value (Var x))
+              (loc
+               ((line_start 2) (col_start 18) (line_end 2) (col_end 19)
+                (filename ""))))))
+           (loc
+            ((line_start 2) (col_start 13) (line_end 2) (col_end 19)
+             (filename "")))))))
        (loc
-        ((line_start 2) (col_start 13) (line_end 2) (col_end 19) (filename "")))))
+        ((line_start 2) (col_start 0) (line_end 2) (col_end 19) (filename "")))))
      (Val
-      ((value (Var const))
-       (loc
-        ((line_start 3) (col_start 4) (line_end 3) (col_end 9) (filename ""))))
       ((value
-        (Fun
-         ((value (Var x))
-          (loc
-           ((line_start 3) (col_start 16) (line_end 3) (col_end 17)
-            (filename ""))))
-         ((value
-           (Fun
-            ((value (Var y))
-             (loc
-              ((line_start 3) (col_start 25) (line_end 3) (col_end 26)
-               (filename ""))))
-            ((value (Var x))
-             (loc
-              ((line_start 3) (col_start 30) (line_end 3) (col_end 31)
-               (filename ""))))))
-          (loc
-           ((line_start 3) (col_start 25) (line_end 3) (col_end 31)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value (Var const))
+           (loc
+            ((line_start 3) (col_start 4) (line_end 3) (col_end 9) (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (Fun
+             ((value (Var x))
+              (loc
+               ((line_start 3) (col_start 16) (line_end 3) (col_end 17)
+                (filename ""))))
+             ((value
+               (Fun
+                ((value (Var y))
+                 (loc
+                  ((line_start 3) (col_start 25) (line_end 3) (col_end 26)
+                   (filename ""))))
+                ((value (Var x))
+                 (loc
+                  ((line_start 3) (col_start 30) (line_end 3) (col_end 31)
+                   (filename ""))))))
+              (loc
+               ((line_start 3) (col_start 25) (line_end 3) (col_end 31)
+                (filename ""))))))
+           (loc
+            ((line_start 3) (col_start 16) (line_end 3) (col_end 31)
+             (filename "")))))))
        (loc
-        ((line_start 3) (col_start 16) (line_end 3) (col_end 31) (filename "")))))
+        ((line_start 3) (col_start 0) (line_end 3) (col_end 31) (filename "")))))
      (Val
-      ((value (Var compose))
-       (loc
-        ((line_start 4) (col_start 4) (line_end 4) (col_end 11) (filename ""))))
       ((value
-        (Fun
-         ((value (Var f))
-          (loc
-           ((line_start 4) (col_start 18) (line_end 4) (col_end 19)
-            (filename ""))))
-         ((value
-           (Fun
-            ((value (Var g))
-             (loc
-              ((line_start 4) (col_start 27) (line_end 4) (col_end 28)
-               (filename ""))))
-            ((value
-              (Fun
-               ((value (Var x))
-                (loc
-                 ((line_start 4) (col_start 36) (line_end 4) (col_end 37)
-                  (filename ""))))
-               ((value
-                 (App
-                  ((value (Var f))
-                   (loc
-                    ((line_start 4) (col_start 41) (line_end 4) (col_end 42)
-                     (filename ""))))
-                  ((value
-                    (App
-                     ((value (Var g))
-                      (loc
-                       ((line_start 4) (col_start 44) (line_end 4) (col_end 45)
-                        (filename ""))))
-                     ((value (Var x))
-                      (loc
-                       ((line_start 4) (col_start 46) (line_end 4) (col_end 47)
-                        (filename ""))))))
-                   (loc
-                    ((line_start 4) (col_start 43) (line_end 4) (col_end 48)
-                     (filename ""))))))
-                (loc
-                 ((line_start 4) (col_start 41) (line_end 4) (col_end 48)
-                  (filename ""))))))
-             (loc
-              ((line_start 4) (col_start 36) (line_end 4) (col_end 48)
-               (filename ""))))))
-          (loc
-           ((line_start 4) (col_start 27) (line_end 4) (col_end 48)
-            (filename ""))))))
+        ((val_rec false)
+         (val_pat
+          ((value (Var compose))
+           (loc
+            ((line_start 4) (col_start 4) (line_end 4) (col_end 11)
+             (filename "")))))
+         (val_params ())
+         (val_body
+          ((value
+            (Fun
+             ((value (Var f))
+              (loc
+               ((line_start 4) (col_start 18) (line_end 4) (col_end 19)
+                (filename ""))))
+             ((value
+               (Fun
+                ((value (Var g))
+                 (loc
+                  ((line_start 4) (col_start 27) (line_end 4) (col_end 28)
+                   (filename ""))))
+                ((value
+                  (Fun
+                   ((value (Var x))
+                    (loc
+                     ((line_start 4) (col_start 36) (line_end 4) (col_end 37)
+                      (filename ""))))
+                   ((value
+                     (App
+                      ((value (Var f))
+                       (loc
+                        ((line_start 4) (col_start 41) (line_end 4) (col_end 42)
+                         (filename ""))))
+                      ((value
+                        (App
+                         ((value (Var g))
+                          (loc
+                           ((line_start 4) (col_start 44) (line_end 4)
+                            (col_end 45) (filename ""))))
+                         ((value (Var x))
+                          (loc
+                           ((line_start 4) (col_start 46) (line_end 4)
+                            (col_end 47) (filename ""))))))
+                       (loc
+                        ((line_start 4) (col_start 43) (line_end 4) (col_end 48)
+                         (filename ""))))))
+                    (loc
+                     ((line_start 4) (col_start 41) (line_end 4) (col_end 48)
+                      (filename ""))))))
+                 (loc
+                  ((line_start 4) (col_start 36) (line_end 4) (col_end 48)
+                   (filename ""))))))
+              (loc
+               ((line_start 4) (col_start 27) (line_end 4) (col_end 48)
+                (filename ""))))))
+           (loc
+            ((line_start 4) (col_start 18) (line_end 4) (col_end 48)
+             (filename "")))))))
        (loc
-        ((line_start 4) (col_start 18) (line_end 4) (col_end 48) (filename "")))))) |}]
+        ((line_start 4) (col_start 0) (line_end 4) (col_end 48) (filename "")))))) |}]
 ;;
 
 (*Test error cases *)

@@ -14,7 +14,7 @@ let initial_env () =
   let int_ty = Types.constr int_id [] in
   let bool_ty = Types.constr bool_id [] in
   let add_binop name ty env =
-    let scheme = { Types.quantified = []; body = ty } in
+    let scheme = Types.mono ty in
     let _info, env = Env.add_value { value_ident = name; value_scheme = scheme } env in
     env
   in

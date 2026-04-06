@@ -20,8 +20,18 @@ let add_pattern_bindings env bindings =
     bindings
 ;;
 
+(** Infer the type of a function with multiple parameters *)
+let rec infer_fun env params body =
+  match params with
+  | [] -> infer_expr env body
+  | pat :: rest ->
+    let pat_ty, bindings = Infer_pattern.infer_pattern env pat in
+    let env' = add_pattern_bindings env bindings in
+    let result_ty = infer_fun env' rest body in
+    Types.Arrow (pat_ty, result_ty)
+
 (** Infer the type of an expression *)
-let rec infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
+and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
   let loc = expr.loc in
   match expr.value with
   | Var name ->
@@ -57,76 +67,46 @@ let rec infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
                 (Print.string_of_ty func_ty))));
     result_ty
   | Let (pat, params, e1, e2) ->
-    let e1 =
-      match params with
-      | [] -> e1
-      | _ -> Infer_type_decl.desugar_fun_params params e1
-    in
     let inner_env = Env.enter_level env in
-    let e1_ty = infer_expr inner_env e1 in
-    let can_generalize = is_value e1.Ast.value in
-    (* CR: As with top-level declarations, this approach to
-       generalization is more complicated than it should be. See
-       the CR in infer_program.ml. *)
-    let env' =
-      match pat.Ast.value with
-      | Ast.Var name ->
-        let scheme =
-          if can_generalize
-          then Unify.generalize env e1_ty
-          else { Types.quantified = []; body = e1_ty }
-        in
-        let _info, env =
-          Env.add_value { value_ident = name; value_scheme = scheme } env
-        in
+    let e1_ty = infer_fun inner_env params e1 in
+    let can_generalize = params <> [] || is_value e1.Ast.value in
+    let pat_ty, bindings = Infer_pattern.infer_pattern inner_env pat in
+    unify_expr inner_env loc pat_ty e1_ty;
+    let env =
+      List.fold_left
+        (fun env (info : string Env.value_info) ->
+          let ty = info.value_scheme.body in
+          let binding_scheme =
+            if can_generalize then Unify.generalize env ty else Types.mono ty
+          in
+          let _, env =
+            Env.add_value
+              { value_ident = info.value_ident; value_scheme = binding_scheme }
+              env
+          in
+          env)
         env
-      | _ ->
-        let pat_ty, bindings = Infer_pattern.infer_pattern env pat in
-        unify_expr env loc pat_ty e1_ty;
-        (* CR: Calls to unify before generalize should use the
-           [inner_ env] *)
-        List.fold_left
-          (fun env (info : string Env.value_info) ->
-            let ty = info.value_scheme.body in
-            let binding_scheme =
-              if can_generalize
-              then Unify.generalize env ty
-              else { Types.quantified = []; body = ty }
-            in
-            let _resolved, env =
-              Env.add_value
-                { value_ident = info.value_ident; value_scheme = binding_scheme }
-                env
-            in
-            env)
-          env
-          bindings
+        bindings
+      (* CR: Infer_pattern.infer_pattern shouldn't return an
+         Env.value_info because the type has not been generalized.
+         Instead it should return a list of string * ty pairs. *)
     in
-    infer_expr env' e2
+    infer_expr env e2
   | Let_rec (name, params, e1, e2) ->
-    let e1 =
-      match params with
-      | [] -> e1
-      | _ -> Infer_type_decl.desugar_fun_params params e1
-    in
     let tv = Env.fresh_var env in
-    let rec_info, env' =
-      Env.add_value
-        { value_ident = name; value_scheme = { Types.quantified = []; body = tv } }
-        env
+    let rec_info, inner_env =
+      Env.add_value { value_ident = name; value_scheme = Types.mono tv } env
     in
-    let inner_env = Env.enter_level env' in
-    let e1_ty = infer_expr inner_env e1 in
+    let inner_env = Env.enter_level inner_env in
+    let e1_ty = infer_fun inner_env params e1 in
     unify_expr inner_env loc tv e1_ty;
     let gen_scheme =
-      if is_value e1.value
-      then Unify.generalize env tv
-      else { Types.quantified = []; body = tv }
+      if params <> [] || is_value e1.value then Unify.generalize env tv else Types.mono tv
     in
-    let env'' =
+    let env =
       Env.set_value { value_ident = rec_info.value_ident; value_scheme = gen_scheme } env
     in
-    infer_expr env'' e2
+    infer_expr env e2
   | Tuple es ->
     let tys = List.map (infer_expr env) es in
     Types.Tuple tys
@@ -166,8 +146,7 @@ let rec infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
     then_ty
   | Constraint (e, te) ->
     let ty = infer_expr env e in
-    let tvar_map = Infer_type_expr.collect_tvars_from_type_expr env te in
-    let expected = Infer_type_expr.type_expr_to_ty env tvar_map te in
+    let expected = Infer_type_expr.infer_type_scheme env te in
     unify_expr env loc ty expected;
     ty
   | Match (scrutinee, cases) ->
@@ -184,8 +163,8 @@ let rec infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
                 "Pattern type %s doesn't match scrutinee type %s"
                 (Print.string_of_ty pat_ty)
                 (Print.string_of_ty scrut_ty)));
-        let env' = add_pattern_bindings env bindings in
-        let body_ty = infer_expr env' body in
+        let body_env = add_pattern_bindings env bindings in
+        let body_ty = infer_expr body_env body in
         unify_expr env body.loc result_ty body_ty)
       cases;
     result_ty

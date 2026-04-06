@@ -90,17 +90,41 @@ declaration:
   | TYPE td = located_type_decl
     { Type td }
   | VAL name = IDENT EQUAL e = expr
-    { Val (mk $startpos(name) $endpos(name) (pat_var name), e) }
+    { Val (mk $startpos $endpos
+        { val_rec = false
+        ; val_pat = mk $startpos(name) $endpos(name) (pat_var name)
+        ; val_params = []
+        ; val_body = e }) }
   | VAL name = IDENT ps = nonempty_list(atomic_pattern) EQUAL e = expr
-    { Val_fun (name, ps, e) }
+    { Val (mk $startpos $endpos
+        { val_rec = false
+        ; val_pat = mk $startpos(name) $endpos(name) (pat_var name)
+        ; val_params = ps
+        ; val_body = e }) }
   | VAL LPAREN p = pattern_inner RPAREN EQUAL e = expr
-    { Val (mk $startpos($2) $endpos($4) p, e) }
+    { Val (mk $startpos $endpos
+        { val_rec = false
+        ; val_pat = mk $startpos($2) $endpos($4) p
+        ; val_params = []
+        ; val_body = e }) }
   | VAL UNDERSCORE EQUAL e = expr
-    { Val (mk $startpos($2) $endpos($2) pat_any, e) }
+    { Val (mk $startpos $endpos
+        { val_rec = false
+        ; val_pat = mk $startpos($2) $endpos($2) pat_any
+        ; val_params = []
+        ; val_body = e }) }
   | VAL REC name = IDENT EQUAL e = expr
-    { Val_rec (name, [], e) }
+    { Val (mk $startpos $endpos
+        { val_rec = true
+        ; val_pat = mk $startpos(name) $endpos(name) (pat_var name)
+        ; val_params = []
+        ; val_body = e }) }
   | VAL REC name = IDENT ps = nonempty_list(atomic_pattern) EQUAL e = expr
-    { Val_rec (name, ps, e) }
+    { Val (mk $startpos $endpos
+        { val_rec = true
+        ; val_pat = mk $startpos(name) $endpos(name) (pat_var name)
+        ; val_params = ps
+        ; val_body = e }) }
 
 (* Type declarations *)
 located_type_decl:

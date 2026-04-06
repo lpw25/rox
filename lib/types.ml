@@ -52,6 +52,17 @@ let fresh_var level =
   Var { id; binding = None; level }
 ;;
 
+(** Create a monomorphic type scheme (no quantified variables) *)
+let mono ty = { quantified = []; body = ty }
+
+(** Create a fresh universal variable *)
+let fresh_univar () =
+  let uid = !type_var_counter in
+  incr type_var_counter;
+  let uv = { uid; subst = None } in
+  uv
+;;
+
 (** Follow type variable bindings to the representative *)
 let rec repr = function
   | Var ({ binding = Some ty; _ } as tvar) ->

@@ -8,7 +8,7 @@ let rec infer_pattern env (pat : Ast.pattern Ast.located)
   match pat.value with
   | Var name ->
     let ty = Env.fresh_var env in
-    let scheme = { Types.quantified = []; body = ty } in
+    let scheme = Types.mono ty in
     ty, [ { Env.value_ident = name; value_scheme = scheme } ]
   | Any ->
     let ty = Env.fresh_var env in
@@ -49,8 +49,7 @@ let rec infer_pattern env (pat : Ast.pattern Ast.located)
     Types.Tuple tys, bindings
   | Constraint (p, te) ->
     let pat_ty, bindings = infer_pattern env p in
-    let tvar_map = Infer_type_expr.collect_tvars_from_type_expr env te in
-    let expected = Infer_type_expr.type_expr_to_ty env tvar_map te in
+    let expected = Infer_type_expr.infer_type_scheme env te in
     unify_pat env loc pat_ty expected;
     pat_ty, bindings
 

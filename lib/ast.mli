@@ -81,12 +81,19 @@ type type_decl =
   }
 [@@deriving sexp, compare]
 
+(** Value declaration *)
+type val_decl =
+  { val_rec : bool
+  ; val_pat : pattern located
+  ; val_params : pattern located list
+  ; val_body : expr located
+  }
+[@@deriving sexp, compare]
+
 (** Top-level declarations *)
 type declaration =
   | Type of type_decl located
-  | Val of pattern located * expr located
-  | Val_fun of string * pattern located list * expr located
-  | Val_rec of string * pattern located list * expr located
+  | Val of val_decl located
 [@@deriving sexp, compare]
 
 (** A program is a list of declarations *)

@@ -3,6 +3,9 @@
 (** Check if an expression is a syntactic value (for value restriction) *)
 val is_value : Ast.expr -> bool
 
+(** Infer the type of a function with multiple parameters *)
+val infer_fun : Env.t -> Ast.pattern Ast.located list -> Ast.expr Ast.located -> Types.ty
+
 (** Infer the type of an expression *)
 val infer_expr : Env.t -> Ast.expr Ast.located -> Types.ty
 

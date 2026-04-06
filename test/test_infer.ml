@@ -674,7 +674,7 @@ val x = (A : bar)
 val y = (C : foo)
 val _ = (C : bar)
 |};
-  [%expect {| Type error at line 10, col 8: Type mismatch: Cannot unify foo with foo |}]
+  [%expect {| Type error at line 8, col 8: Type mismatch: Cannot unify foo with foo |}]
 ;;
 
 let%expect_test "type alias is transparent" =
