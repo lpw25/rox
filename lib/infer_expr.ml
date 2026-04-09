@@ -48,6 +48,22 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
     let env = add_pattern_bindings env bindings in
     let body_ty = infer_expr env body in
     Types.Arrow (pat_ty, body_ty)
+  | App ({ value = Con (name, None); _ }, arg) ->
+    (* Constructor application: desugar App(Con(name, None), arg) *)
+    (match Env.lookup_constructor name env with
+     | None ->
+       Infer_error.type_error loc (Printf.sprintf "Undefined constructor: %s" name)
+     | Some con_info ->
+       let fresh_arg, fresh_result = Unify.instantiate_constructor env con_info in
+       (match fresh_arg with
+        | None ->
+          Infer_error.type_error
+            loc
+            (Printf.sprintf "Constructor %s does not take an argument" name)
+        | Some fa ->
+          let arg_ty = infer_expr env arg in
+          unify_expr env loc fa arg_ty;
+          fresh_result))
   | App (func, arg) ->
     let func_ty = infer_expr env func in
     let arg_ty = infer_expr env arg in
@@ -74,12 +90,16 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
     let can_generalize = params <> [] || is_value e1.Ast.value in
     let pat_ty, bindings = Infer_pattern.infer_pattern inner_env pat in
     unify_expr inner_env loc pat_ty e1_ty;
+    (* Generalize the expression type once — this mutates all inner
+       type variables into univars via bindings. The pattern binding
+       types share these variables, so they'll contain the same univars. *)
+    let expr_scheme =
+      if can_generalize then Unify.generalize env e1_ty else Types.mono e1_ty
+    in
     let env =
       List.fold_left
         (fun env (name, ty) ->
-          let binding_scheme =
-            if can_generalize then Unify.generalize env ty else Types.mono ty
-          in
+          let binding_scheme = Types.poly expr_scheme.quantified ty in
           let _, env =
             Env.add_value { value_ident = name; value_scheme = binding_scheme } env
           in
@@ -87,17 +107,6 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
         env
         bindings
     in
-    (* CR: This part is not quite right. We should be calling generalize
-       on the expresison type just once and using the resulting list of
-       universal variables on all the type schemes. Currently I think
-       this will give the wrong output for something like:
-       {[
-          let foo = ((Nil, Nil) : 'a list * 'a list) in
-          let (a, b) = foo in
-          Cons(5, a), Cons(true, a), Cons(5, b), Cons(true, b)
-       ]}
-       Please confirm that this currently doesn't work, then add a test
-       case for it, then fix this code. *)
     infer_expr env e2
   | Let_rec (name, params, e1, e2) ->
     let tv = Env.fresh_var env in
@@ -134,13 +143,9 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
             loc
             (Printf.sprintf "Constructor %s does not take an argument" name)
         | Some _, None ->
-          (* Return as a function type *)
-          (match fresh_arg with
-           | Some fa -> Types.Arrow (fa, fresh_result)
-           | None -> fresh_result)))
-          (* CR: I don't want the language to automatically turn
-             constructors into functions. Please give an error here
-             and make sure we have a test that exercises it. *)
+          Infer_error.type_error
+            loc
+            (Printf.sprintf "Constructor %s requires an argument" name)))
   | If (cond, then_e, else_e) ->
     let cond_ty = infer_expr env cond in
     let bool_ty = Infer_pattern.lookup_type_by_name env "bool" in

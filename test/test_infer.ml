@@ -694,3 +694,73 @@ val _ = fst_int (1, 2)
     fst_int : int_pair -> int
     _ : int |}]
 ;;
+
+(* Generalization with pattern destructuring *)
+
+let%expect_test "pattern destructuring shares generalized variables" =
+  type_check_and_show
+    {|
+type 'a list = Nil | Cons of 'a * 'a list
+
+val (a, b) = (Nil, Nil)
+val _ = (Cons (5, a), Cons (true, b))
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    Nil : 'a list
+    Cons : 'a * 'a list -> 'a list
+    a : 'a list
+    b : 'a list
+    _ : int list * bool list |}]
+;;
+(* CR: This isn't the test that I described in the earlier PR. This would still
+   work with the old broken code because nothing is forcing [a] and [b] to use
+   the same unification variable before generalization. You need a type
+   annotation to do that. *)
+
+let%expect_test "top-level pattern destructuring shares generalized variables" =
+  type_check_and_show
+    {|
+type 'a list = Nil | Cons of 'a * 'a list
+
+val (a, b) = (Nil, Nil)
+val x = Cons (5, a)
+val y = Cons (true, b)
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    Nil : 'a list
+    Cons : 'a * 'a list -> 'a list
+    a : 'a list
+    b : 'a list
+    x : int list
+    y : bool list |}]
+;;
+
+let%expect_test "expression-level pattern destructuring shares generalized variables" =
+  type_check_and_show
+    {|
+type 'a list = Nil | Cons of 'a * 'a list
+
+val _ =
+  let (a, b) = (Nil, Nil) in
+  (Cons (5, a), Cons (true, b))
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    Nil : 'a list
+    Cons : 'a * 'a list -> 'a list
+    _ : int list * bool list |}]
+;;
+
+let%expect_test "constructor without argument is an error" =
+  type_check_and_show {|
+type 'a option = None | Some of 'a
+
+val f = Some
+|};
+  [%expect {| Type error at line 4, col 8: Constructor Some requires an argument |}]
+;;

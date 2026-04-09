@@ -80,8 +80,11 @@ type user_binding =
 val add_user_value : string -> Types.scheme -> t -> t
 
 (** Record a user-visible constructor binding for display *)
-val add_user_constructor :
-  Ident.constructor_ident constructor_info -> Types.univar list -> t -> t
+val add_user_constructor
+  :  Ident.constructor_ident constructor_info
+  -> Types.univar list
+  -> t
+  -> t
 
 (** Lookup a value by identifier *)
 val find_value : Ident.value_ident -> t -> Ident.value_ident value_info

@@ -53,7 +53,7 @@ let fresh_var level =
 ;;
 
 (** Create a polymorphic type scheme *)
-let poly quantifier body = { quantified; body }
+let poly quantified body = { quantified; body }
 
 (** Create a monomorphic type scheme (no quantified variables) *)
 let mono ty = poly [] ty

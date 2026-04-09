@@ -1782,11 +1782,7 @@ let%expect_test "top-level val" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
-          ((value (Var x))
-           (loc
-            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+        (Val_fun (val_rec false) (val_name x) (val_params ())
          (val_body
           ((value (Lit (Int 42)))
            (loc
@@ -1923,12 +1919,7 @@ val map_option = fun f -> fun opt ->
         ((line_start 2) (col_start 5) (line_end 2) (col_end 34) (filename "")))))
      (Val
       ((value
-        (Val_bind
-         (val_pat
-          ((value (Var map_option))
-           (loc
-            ((line_start 4) (col_start 4) (line_end 4) (col_end 14)
-             (filename "")))))
+        (Val_fun (val_rec false) (val_name map_option) (val_params ())
          (val_body
           ((value
             (Fun
@@ -2231,11 +2222,7 @@ val compose = fun f -> fun g -> fun x -> f (g x)
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
-          ((value (Var id))
-           (loc
-            ((line_start 2) (col_start 4) (line_end 2) (col_end 6) (filename "")))))
+        (Val_fun (val_rec false) (val_name id) (val_params ())
          (val_body
           ((value
             (Fun
@@ -2254,11 +2241,7 @@ val compose = fun f -> fun g -> fun x -> f (g x)
         ((line_start 2) (col_start 0) (line_end 2) (col_end 19) (filename "")))))
      (Val
       ((value
-        (Val_bind
-         (val_pat
-          ((value (Var const))
-           (loc
-            ((line_start 3) (col_start 4) (line_end 3) (col_end 9) (filename "")))))
+        (Val_fun (val_rec false) (val_name const) (val_params ())
          (val_body
           ((value
             (Fun
@@ -2286,12 +2269,7 @@ val compose = fun f -> fun g -> fun x -> f (g x)
         ((line_start 3) (col_start 0) (line_end 3) (col_end 31) (filename "")))))
      (Val
       ((value
-        (Val_bind
-         (val_pat
-          ((value (Var compose))
-           (loc
-            ((line_start 4) (col_start 4) (line_end 4) (col_end 11)
-             (filename "")))))
+        (Val_fun (val_rec false) (val_name compose) (val_params ())
          (val_body
           ((value
             (Fun

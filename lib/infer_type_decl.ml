@@ -60,22 +60,8 @@ let process_variant_decl env decl constructors =
   let env = Env.set_type_kind type_ident univars (Variant con_infos) env in
   (* Add constructors to user_bindings *)
   let env =
-    List.fold_left
-      (fun env (ci : Ident.constructor_ident Env.constructor_info) ->
-        let ty =
-          match ci.con_arg with
-          | None -> ci.con_result
-          | Some arg -> Types.Arrow (arg, ci.con_result)
-        in
-        let scheme = Types.poly univars ty in
-        Env.add_user_binding (Ident.name ci.con_ident) scheme env)
-      env
-      con_infos
+    List.fold_left (fun env ci -> Env.add_user_constructor ci univars env) env con_infos
   in
-  (* CR: Rather than have to build a scheme for the constructor
-     here it would be better if the user bindings supported multiple
-     forms of binding, and had a specific form of entry for
-     constructors. *)
   env
 ;;
 

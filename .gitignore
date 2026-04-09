@@ -2,3 +2,6 @@ _build/
 *.install
 .merlin
 tmp/
+.claude
+Claude.md
+Project.md

@@ -9,21 +9,23 @@ let rec copy ty =
   match ty with
   | Types.Univar uv ->
     (match uv.subst with
-     | Some ty -> ty
+     | Some subst -> subst
      | None -> ty)
-  | Types.Var { binding = Some ty; _ } -> copy ty
+  | Types.Var { binding = Some bound; _ } -> copy bound
   | Types.Var _ -> ty
   | Types.Constr { constr_args = []; _ } -> ty
   | Types.Constr { constr_id; constr_args; _ } ->
-    let constr_args = List.map copy constr_args in
-    Types.constr constr_id constr_args
+    let constr_args_copy = List.map copy constr_args in
+    if List.for_all2 ( == ) constr_args constr_args_copy
+    then ty
+    else Types.constr constr_id constr_args_copy
   | Types.Arrow (t1, t2) ->
-    let t1 = copy t1 in
-    let t2 = copy t2 in
-    Types.Arrow (t1, t2)
-  | Types.Tuple ts -> Types.Tuple (List.map copy ts)
-  (* CR: This has lost the property/optimisation that it preserves
-     physical sharing. That should be fixed. *)
+    let t1_copy = copy t1 in
+    let t2_copy = copy t2 in
+    if t1_copy == t1 && t2_copy == t2 then ty else Types.Arrow (t1_copy, t2_copy)
+  | Types.Tuple ts ->
+    let ts_copy = List.map copy ts in
+    if List.for_all2 ( == ) ts ts_copy then ty else Types.Tuple ts_copy
 ;;
 
 (** Expand a type alias. Substitutes the constr_args for the type_params
@@ -226,3 +228,4 @@ let instantiate_constructor env (con_info : Ident.constructor_ident Env.construc
     let fresh_result = copy con_info.con_result in
     List.iter (fun (uv : Types.univar) -> uv.subst <- None) type_info.type_params;
     fresh_arg, fresh_result)
+;;
