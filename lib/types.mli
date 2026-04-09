@@ -42,6 +42,9 @@ val reset_type_var_counter : unit -> unit
 (** Create a Constr type *)
 val constr : Ident.type_ident -> ty list -> ty
 
+(** Create a polymorphic type scheme *)
+val poly : univar list -> ty -> scheme
+
 (** Create a monomorphic type scheme (no quantified variables) *)
 val mono : ty -> scheme
 

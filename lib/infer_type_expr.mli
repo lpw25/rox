@@ -2,10 +2,10 @@
 
 (** Environment mapping type variable names to types *)
 module Ty_var_env : sig
-  type t = (string * Types.ty) list
-  (* CR: This type should be abstract and an [add] function provided. *)
+  type t
 
   val empty : t
+  val add : string -> Types.ty -> t -> t
 end
 
 (** Convert a source type expression to an internal type,

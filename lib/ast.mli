@@ -83,11 +83,16 @@ type type_decl =
 
 (** Value declaration *)
 type val_decl =
-  { val_rec : bool
-  ; val_pat : pattern located
-  ; val_params : pattern located list
-  ; val_body : expr located
-  }
+  | Val_bind of
+      { val_pat : pattern located
+      ; val_body : expr located
+      }
+  | Val_fun of
+      { val_rec : bool
+      ; val_name : string
+      ; val_params : pattern located list
+      ; val_body : expr located
+      }
 [@@deriving sexp, compare]
 
 (** Top-level declarations *)

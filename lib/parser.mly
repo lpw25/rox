@@ -91,40 +91,30 @@ declaration:
     { Type td }
   | VAL name = IDENT EQUAL e = expr
     { Val (mk $startpos $endpos
-        { val_rec = false
-        ; val_pat = mk $startpos(name) $endpos(name) (pat_var name)
-        ; val_params = []
-        ; val_body = e }) }
+        (Val_fun
+          { val_rec = false; val_name = name; val_params = []; val_body = e })) }
   | VAL name = IDENT ps = nonempty_list(atomic_pattern) EQUAL e = expr
     { Val (mk $startpos $endpos
-        { val_rec = false
-        ; val_pat = mk $startpos(name) $endpos(name) (pat_var name)
-        ; val_params = ps
-        ; val_body = e }) }
+        (Val_fun
+          { val_rec = false; val_name = name; val_params = ps; val_body = e })) }
   | VAL LPAREN p = pattern_inner RPAREN EQUAL e = expr
     { Val (mk $startpos $endpos
-        { val_rec = false
-        ; val_pat = mk $startpos($2) $endpos($4) p
-        ; val_params = []
-        ; val_body = e }) }
+        (Val_bind
+          { val_pat = mk $startpos($2) $endpos($4) p
+          ; val_body = e })) }
   | VAL UNDERSCORE EQUAL e = expr
     { Val (mk $startpos $endpos
-        { val_rec = false
-        ; val_pat = mk $startpos($2) $endpos($2) pat_any
-        ; val_params = []
-        ; val_body = e }) }
+        (Val_bind
+          { val_pat = mk $startpos($2) $endpos($2) pat_any
+          ; val_body = e })) }
   | VAL REC name = IDENT EQUAL e = expr
     { Val (mk $startpos $endpos
-        { val_rec = true
-        ; val_pat = mk $startpos(name) $endpos(name) (pat_var name)
-        ; val_params = []
-        ; val_body = e }) }
+        (Val_fun
+          { val_rec = true; val_name = name; val_params = []; val_body = e })) }
   | VAL REC name = IDENT ps = nonempty_list(atomic_pattern) EQUAL e = expr
     { Val (mk $startpos $endpos
-        { val_rec = true
-        ; val_pat = mk $startpos(name) $endpos(name) (pat_var name)
-        ; val_params = ps
-        ; val_body = e }) }
+        (Val_fun
+          { val_rec = true; val_name = name; val_params = ps; val_body = e })) }
 
 (* Type declarations *)
 located_type_decl:

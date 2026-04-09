@@ -52,8 +52,11 @@ let fresh_var level =
   Var { id; binding = None; level }
 ;;
 
+(** Create a polymorphic type scheme *)
+let poly quantifier body = { quantified; body }
+
 (** Create a monomorphic type scheme (no quantified variables) *)
-let mono ty = { quantified = []; body = ty }
+let mono ty = poly [] ty
 
 (** Create a fresh universal variable *)
 let fresh_univar () =

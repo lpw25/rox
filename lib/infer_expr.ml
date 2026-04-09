@@ -13,8 +13,10 @@ let rec is_value (e : Ast.expr) =
 (** Add pattern bindings to the environment *)
 let add_pattern_bindings env bindings =
   List.fold_left
-    (fun env (info : string Env.value_info) ->
-      let _resolved, env = Env.add_value info env in
+    (fun env (name, ty) ->
+      let _, env =
+        Env.add_value { value_ident = name; value_scheme = Types.mono ty } env
+      in
       env)
     env
     bindings
@@ -26,8 +28,8 @@ let rec infer_fun env params body =
   | [] -> infer_expr env body
   | pat :: rest ->
     let pat_ty, bindings = Infer_pattern.infer_pattern env pat in
-    let env' = add_pattern_bindings env bindings in
-    let result_ty = infer_fun env' rest body in
+    let env = add_pattern_bindings env bindings in
+    let result_ty = infer_fun env rest body in
     Types.Arrow (pat_ty, result_ty)
 
 (** Infer the type of an expression *)
@@ -43,8 +45,8 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
   | Lit Unit -> Infer_pattern.lookup_type_by_name env "unit"
   | Fun (pat, body) ->
     let pat_ty, bindings = Infer_pattern.infer_pattern env pat in
-    let env' = add_pattern_bindings env bindings in
-    let body_ty = infer_expr env' body in
+    let env = add_pattern_bindings env bindings in
+    let body_ty = infer_expr env body in
     Types.Arrow (pat_ty, body_ty)
   | App (func, arg) ->
     let func_ty = infer_expr env func in
@@ -74,23 +76,28 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
     unify_expr inner_env loc pat_ty e1_ty;
     let env =
       List.fold_left
-        (fun env (info : string Env.value_info) ->
-          let ty = info.value_scheme.body in
+        (fun env (name, ty) ->
           let binding_scheme =
             if can_generalize then Unify.generalize env ty else Types.mono ty
           in
           let _, env =
-            Env.add_value
-              { value_ident = info.value_ident; value_scheme = binding_scheme }
-              env
+            Env.add_value { value_ident = name; value_scheme = binding_scheme } env
           in
           env)
         env
         bindings
-      (* CR: Infer_pattern.infer_pattern shouldn't return an
-         Env.value_info because the type has not been generalized.
-         Instead it should return a list of string * ty pairs. *)
     in
+    (* CR: This part is not quite right. We should be calling generalize
+       on the expresison type just once and using the resulting list of
+       universal variables on all the type schemes. Currently I think
+       this will give the wrong output for something like:
+       {[
+          let foo = ((Nil, Nil) : 'a list * 'a list) in
+          let (a, b) = foo in
+          Cons(5, a), Cons(true, a), Cons(5, b), Cons(true, b)
+       ]}
+       Please confirm that this currently doesn't work, then add a test
+       case for it, then fix this code. *)
     infer_expr env e2
   | Let_rec (name, params, e1, e2) ->
     let tv = Env.fresh_var env in
@@ -115,7 +122,7 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
      | None ->
        Infer_error.type_error loc (Printf.sprintf "Undefined constructor: %s" name)
      | Some con_info ->
-       let fresh_arg, fresh_result = Infer_pattern.instantiate_constructor env con_info in
+       let fresh_arg, fresh_result = Unify.instantiate_constructor env con_info in
        (match fresh_arg, arg with
         | None, None -> fresh_result
         | Some fa, Some arg_expr ->
@@ -128,7 +135,12 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
             (Printf.sprintf "Constructor %s does not take an argument" name)
         | Some _, None ->
           (* Return as a function type *)
-          Unify.instantiate env con_info.con_scheme))
+          (match fresh_arg with
+           | Some fa -> Types.Arrow (fa, fresh_result)
+           | None -> fresh_result)))
+          (* CR: I don't want the language to automatically turn
+             constructors into functions. Please give an error here
+             and make sure we have a test that exercises it. *)
   | If (cond, then_e, else_e) ->
     let cond_ty = infer_expr env cond in
     let bool_ty = Infer_pattern.lookup_type_by_name env "bool" in
@@ -179,11 +191,4 @@ and unify_expr env loc t1 t2 =
          msg
          (Print.string_of_ty ty1)
          (Print.string_of_ty ty2))
-
-and lookup_binding_ty name bindings default_ty =
-  match
-    List.find_opt (fun (info : string Env.value_info) -> info.value_ident = name) bindings
-  with
-  | Some info -> info.value_scheme.body
-  | None -> default_ty
 ;;

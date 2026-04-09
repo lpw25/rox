@@ -2,14 +2,13 @@
 
 (** Infer the type of a pattern, returning the type and new bindings *)
 let rec infer_pattern env (pat : Ast.pattern Ast.located)
-  : Types.ty * string Env.value_info list
+  : Types.ty * (string * Types.ty) list
   =
   let loc = pat.loc in
   match pat.value with
   | Var name ->
     let ty = Env.fresh_var env in
-    let scheme = Types.mono ty in
-    ty, [ { Env.value_ident = name; value_scheme = scheme } ]
+    ty, [ name, ty ]
   | Any ->
     let ty = Env.fresh_var env in
     ty, []
@@ -27,7 +26,7 @@ let rec infer_pattern env (pat : Ast.pattern Ast.located)
      | None ->
        Infer_error.type_error loc (Printf.sprintf "Undefined constructor: %s" name)
      | Some con_info ->
-       let fresh_arg, fresh_result = instantiate_constructor env con_info in
+       let fresh_arg, fresh_result = Unify.instantiate_constructor env con_info in
        (match fresh_arg, arg_pat with
         | None, None -> fresh_result, []
         | Some fa, Some arg_p ->
@@ -52,16 +51,6 @@ let rec infer_pattern env (pat : Ast.pattern Ast.located)
     let expected = Infer_type_expr.infer_type_scheme env te in
     unify_pat env loc pat_ty expected;
     pat_ty, bindings
-
-(** Instantiate a constructor, returning (fresh_arg option, fresh_result) with shared variables *)
-and instantiate_constructor env (con_info : Ident.constructor_ident Env.constructor_info) =
-  let instantiated = Unify.instantiate env con_info.con_scheme in
-  if con_info.con_has_arg
-  then (
-    match Types.repr instantiated with
-    | Types.Arrow (fresh_arg, fresh_result) -> Some fresh_arg, fresh_result
-    | _ -> assert false)
-  else None, instantiated
 
 and unify_pat env loc t1 t2 =
   try Unify.unify env t1 t2 with

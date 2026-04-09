@@ -1,0 +1,111 @@
+(** Typing environment *)
+
+(** Information about a value binding *)
+type 'id value_info =
+  { value_ident : 'id
+  ; value_scheme : Types.scheme
+  }
+
+(** Information about a constructor *)
+type 'id constructor_info =
+  { con_ident : 'id
+  ; con_arg : Types.ty option
+  (** Optional argument type (contains univars from type_params) *)
+  ; con_result : Types.ty (** Result type (contains univars from type_params) *)
+  }
+
+(** Kind of type definition *)
+type type_kind =
+  | Abstract
+  | Variant of Ident.constructor_ident constructor_info list
+  | Alias of Types.ty (** The alias body (contains univars from type_params) *)
+
+(** Information about a type definition *)
+type 'id type_info =
+  { type_ident : 'id
+  ; type_params : Types.univar list
+  ; type_kind : type_kind
+  }
+
+(** The typing environment *)
+type t
+
+(** Empty environment *)
+val empty : t
+
+(** Create an environment with level incremented by one *)
+val enter_level : t -> t
+
+(** Create a fresh type variable at the environment's current level *)
+val fresh_var : t -> Types.ty
+
+(** Check if a unification variable is bound by this environment
+    (i.e. it should NOT be generalized). *)
+val bound_variable : Types.type_var -> t -> bool
+
+(** Check if an identifier's scope is bound by this environment *)
+val bound_ident : _ Ident.t -> t -> bool
+
+(** Add a value binding, creating a fresh identifier *)
+val add_value : string value_info -> t -> Ident.value_ident value_info * t
+
+(** Update a value binding with an existing identifier *)
+val set_value : Ident.value_ident value_info -> t -> t
+
+(** Add a type definition, creating a fresh identifier *)
+val add_type : string type_info -> t -> Ident.type_ident type_info * t
+
+(** Update an existing type definition's params and kind *)
+val set_type_kind : Ident.type_ident -> Types.univar list -> type_kind -> t -> t
+
+(** Add a constructor, creating a fresh identifier *)
+val add_constructor
+  :  string constructor_info
+  -> t
+  -> Ident.constructor_ident constructor_info * t
+
+(** A user-visible binding for display *)
+type user_binding =
+  | User_value of
+      { name : string
+      ; scheme : Types.scheme
+      }
+  | User_constructor of
+      { name : string
+      ; con_info : Ident.constructor_ident constructor_info
+      ; type_params : Types.univar list
+      }
+
+(** Record a user-visible value binding for display *)
+val add_user_value : string -> Types.scheme -> t -> t
+
+(** Record a user-visible constructor binding for display *)
+val add_user_constructor :
+  Ident.constructor_ident constructor_info -> Types.univar list -> t -> t
+
+(** Lookup a value by identifier *)
+val find_value : Ident.value_ident -> t -> Ident.value_ident value_info
+
+(** Lookup a value by identifier (option) *)
+val find_value_opt : Ident.value_ident -> t -> Ident.value_ident value_info option
+
+(** Lookup a type by identifier *)
+val find_type : Ident.type_ident -> t -> Ident.type_ident type_info
+
+(** Lookup a constructor by identifier *)
+val find_constructor
+  :  Ident.constructor_ident
+  -> t
+  -> Ident.constructor_ident constructor_info
+
+(** Lookup a value by name *)
+val lookup_value : string -> t -> Ident.value_ident value_info option
+
+(** Lookup a type by name *)
+val lookup_type : string -> t -> Ident.type_ident type_info option
+
+(** Lookup a constructor by name *)
+val lookup_constructor : string -> t -> Ident.constructor_ident constructor_info option
+
+(** Print user-defined bindings *)
+val print_env : t -> unit

@@ -25,12 +25,11 @@ let%expect_test "integer literal" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value (Lit (Int 42)))
            (loc
@@ -46,12 +45,11 @@ let%expect_test "boolean literals" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value (Lit (Bool true)))
            (loc
@@ -64,12 +62,11 @@ let%expect_test "boolean literals" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value (Lit (Bool false)))
            (loc
@@ -85,12 +82,11 @@ let%expect_test "unit literal" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value (Lit Unit))
            (loc
@@ -107,12 +103,11 @@ let%expect_test "variable reference" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value (Var x))
            (loc
@@ -128,12 +123,11 @@ let%expect_test "simple application" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -158,12 +152,11 @@ let%expect_test "multiple application" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -197,12 +190,11 @@ let%expect_test "application with parentheses" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -237,12 +229,11 @@ let%expect_test "simple lambda" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (Fun
@@ -267,12 +258,11 @@ let%expect_test "curried lambda" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (Fun
@@ -306,12 +296,11 @@ let%expect_test "lambda with tuple pattern" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (Fun
@@ -346,12 +335,11 @@ let%expect_test "simple let" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (Let
@@ -381,12 +369,11 @@ let%expect_test "let with function" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (Let
@@ -435,12 +422,11 @@ let%expect_test "recursive let" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (Let_rec fact ()
@@ -560,12 +546,11 @@ let%expect_test "pair" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (Tuple
@@ -590,12 +575,11 @@ let%expect_test "triple" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (Tuple
@@ -624,12 +608,11 @@ let%expect_test "nested tuples" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (Tuple
@@ -673,12 +656,11 @@ let%expect_test "nullary constructor" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value (Con None ()))
            (loc
@@ -694,12 +676,11 @@ let%expect_test "constructor with argument" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -724,12 +705,11 @@ let%expect_test "constructor application chain" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -782,12 +762,11 @@ let%expect_test "if expression" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (If
@@ -816,12 +795,11 @@ let%expect_test "nested if" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (If
@@ -864,12 +842,11 @@ let%expect_test "simple match" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (Match
@@ -911,12 +888,11 @@ let%expect_test "match on tuple" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (Match
@@ -972,12 +948,11 @@ let%expect_test "match on literal" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (Match
@@ -1015,12 +990,11 @@ let%expect_test "arithmetic operators" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -1051,12 +1025,11 @@ let%expect_test "arithmetic operators" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -1087,12 +1060,11 @@ let%expect_test "arithmetic operators" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -1123,12 +1095,11 @@ let%expect_test "arithmetic operators" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -1162,12 +1133,11 @@ let%expect_test "comparison operators" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -1198,12 +1168,11 @@ let%expect_test "comparison operators" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -1234,12 +1203,11 @@ let%expect_test "comparison operators" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -1270,12 +1238,11 @@ let%expect_test "comparison operators" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -1306,12 +1273,11 @@ let%expect_test "comparison operators" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -1342,12 +1308,11 @@ let%expect_test "comparison operators" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -1381,12 +1346,11 @@ let%expect_test "logical operators" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -1417,12 +1381,11 @@ let%expect_test "logical operators" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -1457,12 +1420,11 @@ let%expect_test "precedence: multiplication before addition" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -1514,12 +1476,11 @@ let%expect_test "precedence: parentheses override" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -1571,12 +1532,11 @@ let%expect_test "precedence: comparison before logical" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -1647,12 +1607,11 @@ let%expect_test "left associativity: subtraction" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -1704,12 +1663,11 @@ let%expect_test "right associativity: logical and" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (App
@@ -1824,12 +1782,11 @@ let%expect_test "top-level val" =
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value (Var x))
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_params ())
          (val_body
           ((value (Lit (Int 42)))
            (loc
@@ -1846,13 +1803,7 @@ let%expect_test "top-level recursive val" =
     {|
     ((Val
       ((value
-        ((val_rec true)
-         (val_pat
-          ((value (Var factorial))
-           (loc
-            ((line_start 1) (col_start 8) (line_end 1) (col_end 17)
-             (filename "")))))
-         (val_params ())
+        (Val_fun (val_rec true) (val_name factorial) (val_params ())
          (val_body
           ((value
             (Fun
@@ -1972,13 +1923,12 @@ val map_option = fun f -> fun opt ->
         ((line_start 2) (col_start 5) (line_end 2) (col_end 34) (filename "")))))
      (Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value (Var map_option))
            (loc
             ((line_start 4) (col_start 4) (line_end 4) (col_end 14)
              (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (Fun
@@ -2081,13 +2031,7 @@ val rec length = fun lst ->
         ((line_start 2) (col_start 5) (line_end 2) (col_end 41) (filename "")))))
      (Val
       ((value
-        ((val_rec true)
-         (val_pat
-          ((value (Var map))
-           (loc
-            ((line_start 4) (col_start 8) (line_end 4) (col_end 11)
-             (filename "")))))
-         (val_params ())
+        (Val_fun (val_rec true) (val_name map) (val_params ())
          (val_body
           ((value
             (Fun
@@ -2195,13 +2139,7 @@ val rec length = fun lst ->
         ((line_start 4) (col_start 0) (line_end 8) (col_end 5) (filename "")))))
      (Val
       ((value
-        ((val_rec true)
-         (val_pat
-          ((value (Var length))
-           (loc
-            ((line_start 10) (col_start 8) (line_end 10) (col_end 14)
-             (filename "")))))
-         (val_params ())
+        (Val_fun (val_rec true) (val_name length) (val_params ())
          (val_body
           ((value
             (Fun
@@ -2293,12 +2231,11 @@ val compose = fun f -> fun g -> fun x -> f (g x)
     {|
     ((Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value (Var id))
            (loc
             ((line_start 2) (col_start 4) (line_end 2) (col_end 6) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (Fun
@@ -2317,12 +2254,11 @@ val compose = fun f -> fun g -> fun x -> f (g x)
         ((line_start 2) (col_start 0) (line_end 2) (col_end 19) (filename "")))))
      (Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value (Var const))
            (loc
             ((line_start 3) (col_start 4) (line_end 3) (col_end 9) (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (Fun
@@ -2350,13 +2286,12 @@ val compose = fun f -> fun g -> fun x -> f (g x)
         ((line_start 3) (col_start 0) (line_end 3) (col_end 31) (filename "")))))
      (Val
       ((value
-        ((val_rec false)
+        (Val_bind
          (val_pat
           ((value (Var compose))
            (loc
             ((line_start 4) (col_start 4) (line_end 4) (col_end 11)
              (filename "")))))
-         (val_params ())
          (val_body
           ((value
             (Fun

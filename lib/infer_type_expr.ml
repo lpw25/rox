@@ -4,6 +4,7 @@ module Ty_var_env = struct
   type t = (string * Types.ty) list
 
   let empty : t = []
+  let add name ty (env : t) : t = (name, ty) :: env
 end
 
 (** Collect free type variables from a type expression, creating fresh

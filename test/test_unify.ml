@@ -2,23 +2,27 @@
 
 open Rox
 
-(* Shared type identifiers - reuse the same ident for the same name *)
-let type_id_table : (string, Ident.type_ident) Hashtbl.t = Hashtbl.create 16
-
-let make_type_id name =
-  match Hashtbl.find_opt type_id_table name with
-  | Some id -> id
-  | None ->
-    let id = Ident.create_type ~scope:0 name in
-    Hashtbl.add type_id_table name id;
-    id
+(* Build a test environment with common types *)
+let test_env, int_id, bool_id, unit_id, list_id, option_id =
+  let add_type name env =
+    let info, env =
+      Env.add_type { type_ident = name; type_params = []; type_kind = Abstract } env
+    in
+    info.type_ident, env
+  in
+  let int_id, env = add_type "int" Env.empty in
+  let bool_id, env = add_type "bool" env in
+  let unit_id, env = add_type "unit" env in
+  let list_id, env = add_type "list" env in
+  let option_id, env = add_type "option" env in
+  env, int_id, bool_id, unit_id, list_id, option_id
 ;;
 
-(* Create fresh type variables at level 0 for testing *)
-let fresh_tvar () = Types.fresh_var 0
+(* Create fresh type variables at the test env's level *)
+let fresh_tvar () = Env.fresh_var test_env
 
 (*Helper to run unification and show result *)
-let test_unify ?(env = Env.empty) t1 t2 =
+let test_unify ?(env = test_env) t1 t2 =
   try
     Unify.unify env t1 t2;
     Printf.printf "Unified successfully\n";
@@ -35,10 +39,9 @@ let test_unify ?(env = Env.empty) t1 t2 =
 
 (*Test basic type unification *)
 let%expect_test "unify identical concrete types" =
-  let int_id = make_type_id "int" in
   let t_int = Types.constr int_id [] in
-  let t_int' = Types.constr int_id [] in
-  test_unify t_int t_int';
+  let t_int2 = Types.constr int_id [] in
+  test_unify t_int t_int2;
   [%expect {|
     Unified successfully
     t1 = int
@@ -46,8 +49,8 @@ let%expect_test "unify identical concrete types" =
 ;;
 
 let%expect_test "unify conflicting concrete types" =
-  let t_int = Types.constr (make_type_id "int") [] in
-  let t_bool = Types.constr (make_type_id "bool") [] in
+  let t_int = Types.constr int_id [] in
+  let t_bool = Types.constr bool_id [] in
   test_unify t_int t_bool;
   [%expect {|
     Unification error: Type mismatch
@@ -57,7 +60,7 @@ let%expect_test "unify conflicting concrete types" =
 (*Test type variable unification *)
 let%expect_test "unify type variable with concrete type" =
   let tv = fresh_tvar () in
-  let t_int = Types.constr (make_type_id "int") [] in
+  let t_int = Types.constr int_id [] in
   test_unify tv t_int;
   [%expect {|
     Unified successfully
@@ -69,7 +72,6 @@ let%expect_test "unify two type variables" =
   let tv1 = fresh_tvar () in
   let tv2 = fresh_tvar () in
   test_unify tv1 tv2;
-  (* After unification, both should refer to the same type *)
   [%expect {|
     Unified successfully
     t1 = 'a
@@ -87,14 +89,8 @@ let%expect_test "unify type variable with itself" =
 
 (*Test arrow type unification *)
 let%expect_test "unify arrow types with concrete types" =
-  let t1 =
-    Types.Arrow
-      (Types.constr (make_type_id "int") [], Types.constr (make_type_id "bool") [])
-  in
-  let t2 =
-    Types.Arrow
-      (Types.constr (make_type_id "int") [], Types.constr (make_type_id "bool") [])
-  in
+  let t1 = Types.Arrow (Types.constr int_id [], Types.constr bool_id []) in
+  let t2 = Types.Arrow (Types.constr int_id [], Types.constr bool_id []) in
   test_unify t1 t2;
   [%expect {|
     Unified successfully
@@ -103,14 +99,8 @@ let%expect_test "unify arrow types with concrete types" =
 ;;
 
 let%expect_test "unify arrow types with different argument types" =
-  let t1 =
-    Types.Arrow
-      (Types.constr (make_type_id "int") [], Types.constr (make_type_id "bool") [])
-  in
-  let t2 =
-    Types.Arrow
-      (Types.constr (make_type_id "bool") [], Types.constr (make_type_id "bool") [])
-  in
+  let t1 = Types.Arrow (Types.constr int_id [], Types.constr bool_id []) in
+  let t2 = Types.Arrow (Types.constr bool_id [], Types.constr bool_id []) in
   test_unify t1 t2;
   [%expect {|
     Unification error: Type mismatch
@@ -118,14 +108,8 @@ let%expect_test "unify arrow types with different argument types" =
 ;;
 
 let%expect_test "unify arrow types with different return types" =
-  let t1 =
-    Types.Arrow
-      (Types.constr (make_type_id "int") [], Types.constr (make_type_id "bool") [])
-  in
-  let t2 =
-    Types.Arrow
-      (Types.constr (make_type_id "int") [], Types.constr (make_type_id "int") [])
-  in
+  let t1 = Types.Arrow (Types.constr int_id [], Types.constr bool_id []) in
+  let t2 = Types.Arrow (Types.constr int_id [], Types.constr int_id []) in
   test_unify t1 t2;
   [%expect {|
     Unification error: Type mismatch
@@ -136,10 +120,7 @@ let%expect_test "unify arrow types with type variables" =
   let tv1 = fresh_tvar () in
   let tv2 = fresh_tvar () in
   let t1 = Types.Arrow (tv1, tv2) in
-  let t2 =
-    Types.Arrow
-      (Types.constr (make_type_id "int") [], Types.constr (make_type_id "bool") [])
-  in
+  let t2 = Types.Arrow (Types.constr int_id [], Types.constr bool_id []) in
   test_unify t1 t2;
   [%expect {|
     Unified successfully
@@ -149,14 +130,8 @@ let%expect_test "unify arrow types with type variables" =
 
 (*Test tuple type unification *)
 let%expect_test "unify tuple types" =
-  let t1 =
-    Types.Tuple
-      [ Types.constr (make_type_id "int") []; Types.constr (make_type_id "bool") [] ]
-  in
-  let t2 =
-    Types.Tuple
-      [ Types.constr (make_type_id "int") []; Types.constr (make_type_id "bool") [] ]
-  in
+  let t1 = Types.Tuple [ Types.constr int_id []; Types.constr bool_id [] ] in
+  let t2 = Types.Tuple [ Types.constr int_id []; Types.constr bool_id [] ] in
   test_unify t1 t2;
   [%expect {|
     Unified successfully
@@ -165,11 +140,8 @@ let%expect_test "unify tuple types" =
 ;;
 
 let%expect_test "unify tuples with different lengths" =
-  let t1 =
-    Types.Tuple
-      [ Types.constr (make_type_id "int") []; Types.constr (make_type_id "bool") [] ]
-  in
-  let t2 = Types.Tuple [ Types.constr (make_type_id "int") [] ] in
+  let t1 = Types.Tuple [ Types.constr int_id []; Types.constr bool_id [] ] in
+  let t2 = Types.Tuple [ Types.constr int_id [] ] in
   test_unify t1 t2;
   [%expect
     {|
@@ -181,10 +153,7 @@ let%expect_test "unify tuples with type variables" =
   let tv1 = fresh_tvar () in
   let tv2 = fresh_tvar () in
   let t1 = Types.Tuple [ tv1; tv2 ] in
-  let t2 =
-    Types.Tuple
-      [ Types.constr (make_type_id "int") []; Types.constr (make_type_id "bool") [] ]
-  in
+  let t2 = Types.Tuple [ Types.constr int_id []; Types.constr bool_id [] ] in
   test_unify t1 t2;
   [%expect {|
     Unified successfully
@@ -195,7 +164,7 @@ let%expect_test "unify tuples with type variables" =
 (*Test occurs check *)
 let%expect_test "occurs check: direct cycle" =
   let tv = fresh_tvar () in
-  let t_arrow = Types.Arrow (tv, Types.constr (make_type_id "int") []) in
+  let t_arrow = Types.Arrow (tv, Types.constr int_id []) in
   test_unify tv t_arrow;
   [%expect
     {|
@@ -207,7 +176,7 @@ let%expect_test "occurs check: indirect cycle" =
   let tv1 = fresh_tvar () in
   let tv2 = fresh_tvar () in
   let t1 = Types.Arrow (tv1, tv2) in
-  let t2 = Types.Arrow (Types.constr (make_type_id "int") [], tv1) in
+  let t2 = Types.Arrow (Types.constr int_id [], tv1) in
   test_unify t1 t2;
   [%expect {|
     Unified successfully
@@ -224,9 +193,8 @@ let%expect_test "unify nested arrow types" =
   let t1 = Types.Arrow (Types.Arrow (tv_a, tv_b), tv_c) in
   let t2 =
     Types.Arrow
-      ( Types.Arrow
-          (Types.constr (make_type_id "int") [], Types.constr (make_type_id "bool") [])
-      , Types.constr (make_type_id "unit") [] )
+      ( Types.Arrow (Types.constr int_id [], Types.constr bool_id [])
+      , Types.constr unit_id [] )
   in
   test_unify t1 t2;
   [%expect
@@ -239,8 +207,8 @@ let%expect_test "unify nested arrow types" =
 let%expect_test "unify lists (type application)" =
   (* 'a list with int list *)
   let tv_a = fresh_tvar () in
-  let t1 = Types.constr (make_type_id "list") [ tv_a ] in
-  let t2 = Types.constr (make_type_id "list") [ Types.constr (make_type_id "int") [] ] in
+  let t1 = Types.constr list_id [ tv_a ] in
+  let t2 = Types.constr list_id [ Types.constr int_id [] ] in
   test_unify t1 t2;
   [%expect {|
     Unified successfully
@@ -249,12 +217,8 @@ let%expect_test "unify lists (type application)" =
 ;;
 
 let%expect_test "unify option types with different parameters" =
-  let t1 =
-    Types.constr (make_type_id "option") [ Types.constr (make_type_id "int") [] ]
-  in
-  let t2 =
-    Types.constr (make_type_id "option") [ Types.constr (make_type_id "bool") [] ]
-  in
+  let t1 = Types.constr option_id [ Types.constr int_id [] ] in
+  let t2 = Types.constr option_id [ Types.constr bool_id [] ] in
   test_unify t1 t2;
   [%expect {|
     Unification error: Type mismatch
@@ -264,14 +228,8 @@ let%expect_test "unify option types with different parameters" =
 let%expect_test "unify nested type applications" =
   (* ('a list) list with (int list) list *)
   let tv_a = fresh_tvar () in
-  let t1 =
-    Types.constr (make_type_id "list") [ Types.constr (make_type_id "list") [ tv_a ] ]
-  in
-  let t2 =
-    Types.constr
-      (make_type_id "list")
-      [ Types.constr (make_type_id "list") [ Types.constr (make_type_id "int") [] ] ]
-  in
+  let t1 = Types.constr list_id [ Types.constr list_id [ tv_a ] ] in
+  let t2 = Types.constr list_id [ Types.constr list_id [ Types.constr int_id [] ] ] in
   test_unify t1 t2;
   [%expect {|
     Unified successfully
@@ -297,7 +255,7 @@ let%expect_test "chain type variables" =
     t1 = 'a
     t2 = 'a |}];
   (* Now unify tv1 with int - should propagate to all *)
-  test_unify tv1 (Types.constr (make_type_id "int") []);
+  test_unify tv1 (Types.constr int_id []);
   [%expect {|
     Unified successfully
     t1 = int
@@ -314,19 +272,19 @@ let%expect_test "chain type variables" =
 let%expect_test "multiple constraints on same variable" =
   let tv = fresh_tvar () in
   (* First constraint: tv = int *)
-  test_unify tv (Types.constr (make_type_id "int") []);
+  test_unify tv (Types.constr int_id []);
   [%expect {|
     Unified successfully
     t1 = int
     t2 = int |}];
   (* Second constraint: tv = int (should succeed) *)
-  test_unify tv (Types.constr (make_type_id "int") []);
+  test_unify tv (Types.constr int_id []);
   [%expect {|
     Unified successfully
     t1 = int
     t2 = int |}];
   (* Third constraint: tv = bool (should fail) *)
-  test_unify tv (Types.constr (make_type_id "bool") []);
+  test_unify tv (Types.constr bool_id []);
   [%expect {|
     Unification error: Type mismatch
     Cannot unify int with bool |}]
@@ -337,10 +295,7 @@ let%expect_test "unify identity function type" =
   (* 'a -> 'a with int -> int *)
   let tv = fresh_tvar () in
   let t1 = Types.Arrow (tv, tv) in
-  let t2 =
-    Types.Arrow
-      (Types.constr (make_type_id "int") [], Types.constr (make_type_id "int") [])
-  in
+  let t2 = Types.Arrow (Types.constr int_id [], Types.constr int_id []) in
   test_unify t1 t2;
   [%expect {|
     Unified successfully
@@ -355,19 +310,15 @@ let%expect_test "unify map function type" =
   let t_map =
     Types.Arrow
       ( Types.Arrow (tv_a, tv_b)
-      , Types.Arrow
-          ( Types.constr (make_type_id "list") [ tv_a ]
-          , Types.constr (make_type_id "list") [ tv_b ] ) )
+      , Types.Arrow (Types.constr list_id [ tv_a ], Types.constr list_id [ tv_b ]) )
   in
   (* (int -> bool) -> int list -> bool list *)
   let t_concrete =
     Types.Arrow
-      ( Types.Arrow
-          (Types.constr (make_type_id "int") [], Types.constr (make_type_id "bool") [])
+      ( Types.Arrow (Types.constr int_id [], Types.constr bool_id [])
       , Types.Arrow
-          ( Types.constr (make_type_id "list") [ Types.constr (make_type_id "int") [] ]
-          , Types.constr (make_type_id "list") [ Types.constr (make_type_id "bool") [] ]
-          ) )
+          ( Types.constr list_id [ Types.constr int_id [] ]
+          , Types.constr list_id [ Types.constr bool_id [] ] ) )
   in
   test_unify t_map t_concrete;
   [%expect
@@ -382,10 +333,7 @@ let%expect_test "unify pair type" =
   let tv_a = fresh_tvar () in
   let tv_b = fresh_tvar () in
   let t1 = Types.Tuple [ tv_a; tv_b ] in
-  let t2 =
-    Types.Tuple
-      [ Types.constr (make_type_id "int") []; Types.constr (make_type_id "bool") [] ]
-  in
+  let t2 = Types.Tuple [ Types.constr int_id []; Types.constr bool_id [] ] in
   test_unify t1 t2;
   [%expect {|
     Unified successfully
@@ -399,12 +347,12 @@ let%expect_test "scope escape: type escapes its definition scope" =
   (* Create a type variable at the outer level *)
   let tv = Env.fresh_var env in
   (* Add a type definition -- this bumps the level, giving it a higher scope *)
-  let type_info, _env =
+  let type_info, local_env =
     Env.add_type { type_ident = "local"; type_params = []; type_kind = Abstract } env
   in
   let local_ty = Types.constr type_info.type_ident [] in
   (* Unifying should fail: the type's scope is higher than the variable's level *)
-  test_unify tv local_ty;
+  test_unify ~env:local_env tv local_ty;
   [%expect
     {|
     Unification error: Type local escapes its scope
