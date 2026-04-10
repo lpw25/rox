@@ -66,6 +66,8 @@ let keyword_or_ident s =
   | "true" -> TRUE
   | "false" -> FALSE
   | _ -> IDENT s
+
+[@@@coverage off]
 }
 
 let whitespace = [' ' '\t' '\r']

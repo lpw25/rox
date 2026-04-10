@@ -50,6 +50,8 @@ let make_binop startpos endpos op_startpos op_endpos op_name e1 e2 =
   let op = mk op_startpos op_endpos (e_var op_name) in
   let partial = mk startpos op_endpos (e_app op e1) in
   mk startpos endpos (e_app partial e2)
+
+[@@@coverage off]
 %}
 
 %token <string> IDENT

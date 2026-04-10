@@ -1,6 +1,8 @@
 (library
  (name rox)
  (libraries sexplib ppx_compare.runtime-lib)
+ (instrumentation
+  (backend bisect_ppx))
  (flags
   (:standard -open Sexplib0.Sexp_conv -open Ppx_compare_lib.Builtin))
  (preprocess

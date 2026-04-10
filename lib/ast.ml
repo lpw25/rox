@@ -1,5 +1,7 @@
 (** Abstract Syntax Tree for the Rox language *)
 
+[@@@coverage off]
+
 (** Source location information for error reporting *)
 type location =
   { line_start : int
@@ -109,6 +111,8 @@ type declaration =
 
 (** A program is a list of declarations *)
 type program = declaration list [@@deriving sexp, compare]
+
+[@@@coverage on]
 
 (** Pretty-print a program for testing (simple sexp output) *)
 let show_program prog = Sexplib.Sexp.to_string_hum (sexp_of_program prog)

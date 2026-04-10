@@ -1,5 +1,7 @@
 (** Type system for Rox *)
 
+[@@@coverage off]
+
 (** Type variables with mutable bindings for unification *)
 type type_var =
   { id : int (** Unique identifier *)
@@ -35,6 +37,8 @@ type scheme =
   ; body : ty (** The type body *)
   }
 [@@deriving sexp, compare]
+
+[@@@coverage on]
 
 (** Create a Constr type *)
 let constr id args = Constr { constr_id = id; constr_args = args; expansion = None }

@@ -5,3 +5,7 @@ tmp/
 .claude
 Claude.md
 Project.md
+# Coverage
+*.coverage
+coverage.json
+_coverage/

@@ -1,5 +1,7 @@
 (** Identifiers with unique stamps for different namespaces *)
 
+[@@@coverage off]
+
 (** Common identifier structure with name and unique stamp *)
 type 'a t =
   { name : string (** Original name from source *)
@@ -20,6 +22,8 @@ type value_ident = value_namespace t [@@deriving sexp, compare]
 
 type type_ident = type_namespace t [@@deriving sexp, compare]
 type constructor_ident = constructor_namespace t [@@deriving sexp, compare]
+
+[@@@coverage on]
 
 (** Global counters for generating unique stamps *)
 let value_counter = ref 0

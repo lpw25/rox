@@ -17,6 +17,7 @@
   (ocaml (>= 4.14))
   (dune (>= 3.0))
   (menhir (>= 20220210))
+  (bisect_ppx (and :with-test (>= "2.5.0")))
   (ppx_expect :with-test)
   (ppx_inline_test :with-test)
   (ppx_sexp_conv (>= v0.15))

@@ -52,7 +52,7 @@ let try_expand env (c : Types.constr) =
     (match info.type_kind with
      | Env.Alias body -> Some (expand_alias c info.type_params body)
      | Env.Abstract | Env.Variant _ -> None)
-  | exception Not_found -> assert false
+  | exception Not_found -> assert false [@coverage off]
 ;;
 
 (** Expand a type if it is an alias Constr, recursively until it can
@@ -214,7 +214,7 @@ let instantiate_constructor env (con_info : Ident.constructor_ident Env.construc
   let type_id =
     match Types.repr con_info.con_result with
     | Types.Constr { constr_id; _ } -> constr_id
-    | _ -> assert false
+    | _ -> assert false [@coverage off]
   in
   let type_info = Env.find_type type_id env in
   if type_info.type_params = []
