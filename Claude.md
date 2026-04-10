@@ -1,0 +1,183 @@
+# Rox
+
+Rox is a toy ML language with Hindley-Milner type inference, designed for experimenting with refinement types before integrating them into the OxCaml language.
+
+## Mandatory Code Hygiene
+
+- **Every `.ml` file MUST have a corresponding `.mli` file.** Never create an `.ml` file without also creating its `.mli`. This applies to all library modules — no exceptions. The `.mli` should expose only the public API.
+- **Menhir runs with `--strict`** — all parser warnings are errors. The grammar must be conflict-free.
+- **Docstring comments (`(** ... *)`) must NOT precede `let%expect_test`** — use `(* ... *)` instead (ppx_inline_test bug on OCaml 4.14).
+
+## Repository Structure
+
+```
+rox/
+├── lib/                    Core type-checker library
+│   ├── ident.ml(i)         Identifier system with unique stamps and Ident.Map
+│   ├── ast.ml(i)           Abstract syntax tree
+│   ├── types.ml(i)         Internal type representation (ty, scheme, fresh_var, repr)
+│   ├── print.ml(i)         Type pretty-printing (string_of_ty)
+│   ├── unify.ml(i)         Unification, generalization, instantiation
+│   ├── type_env.ml(i)      Type environment (values, types, constructors)
+│   ├── predef.ml(i)        Built-in types and operators (initial_env)
+│   ├── infer_error.ml(i)   Type_error exception
+│   ├── infer_type_expr.ml(i)  Type expression → internal type conversion
+│   ├── infer_pattern.ml(i) Pattern type inference
+│   ├── infer_expr.ml(i)    Expression type inference
+│   ├── infer_type_decl.ml(i)  Type declaration processing
+│   ├── infer_program.ml(i) Top-level program inference
+│   ├── lexer.mll + .mli    Lexer (ocamllex)
+│   └── parser.mly          Parser (Menhir, conflict-free with --strict)
+├── bin/
+│   └── main.ml             CLI entry point
+├── test/
+│   ├── test_lexer.ml       Lexer tests
+│   ├── test_parser.ml      Parser tests
+│   ├── test_unify.ml       Unification tests
+│   └── test_infer.ml       Type inference tests
+└── docs/
+    └── syntax.md           Language specification (needs updating)
+```
+
+## Build System
+
+- OCaml >= 4.14, Dune >= 3.0, Menhir
+- Jane Street PPX libraries: `ppx_sexp_conv`, `ppx_compare`, `ppx_expect`, `ppx_inline_test`
+- The library uses `-open Sexplib0.Sexp_conv -open Ppx_compare_lib.Builtin` flags
+
+```bash
+opam install . --deps-only --with-test
+dune build        # build
+dune runtest      # test
+dune promote      # accept new expect test output
+dune exec rox -- file.rox   # type-check a file
+```
+
+## Code Conventions
+
+- Jane Street style: `ppx_sexp_conv` and `ppx_compare` (not `ppx_deriving`)
+- `.ocamlformat`: `profile = janestreet`, `version = 0.26.2`
+- Snake_case constructors without type prefixes (`Var`, `Constr`, not `EVar`, `ECon`)
+- Constructor disambiguation via helper functions in `parser.mly` (e.g. `pat_var`, `e_lit`, `te_con`) because OCaml 4.14 lacks long constructor paths
+- Use `assert false` for unreachable code, not `failwith "unreachable"`
+- Use `Infer_error.type_error` for user-facing errors, not `failwith`
+- **Never use `'` (prime) in variable names** (e.g. `env'`, `t1'`). Use a meaningful name like `inner_env`, or just shadow the previous binding when it is no longer needed.
+
+## Key Design Patterns
+
+### Identifier System (`ident.ml`)
+
+Identifiers carry unique stamps and phantom-typed namespaces:
+```ocaml
+type value_ident = value_namespace Ident.t
+type type_ident = type_namespace Ident.t
+type constructor_ident = constructor_namespace Ident.t
+```
+Compare by stamp (`Ident.equal`), look up by name (`Type_env.lookup_value` etc.). `Ident.Map` provides stamp-keyed maps with name-based lookup via `find_by_name`.
+
+### Type Variables and Levels (`types.ml`, `unify.ml`)
+
+Mutable type variables with level-based let-polymorphism:
+```ocaml
+type type_var = { id : int; mutable binding : ty option; mutable level : int }
+type univar = { uid : int; mutable subst : ty option }
+```
+- `Var` = unification variable (mutable), `Univar` = universal/generalized variable (rigid)
+- `enter_level` / `exit_level` bracket let-bound expression inference
+- `generalize` replaces `Var` with `Univar` via binding (mark-based, no duplicate removal)
+- `instantiate` uses mutable `subst` field on `Univar` (avoids association lists, preserves sharing)
+
+### Type Representation
+
+```ocaml
+type ty = Var of type_var | Univar of univar | Constr of Ident.type_ident * ty list | Arrow of ty * ty | Tuple of ty list
+```
+- `Constr` combines type constructors and type application: `Constr (int_id, [])` for `int`, `Constr (list_id, [ty])` for `'a list`
+- Operators are desugared to applications in the parser — no `Binop` in the AST
+
+### Print-time Variable Naming (`print.ml`)
+
+`string_of_ty` assigns `'a`, `'b`, ... names at print time based on left-to-right first occurrence. Internal type variable IDs are not used for display.
+
+### Type Environment (`type_env.ml`)
+
+Three namespaces (values, types, constructors) using `Ident.Map`. A `user_bindings` list tracks declaration-order bindings for display. `lookup_value`/`lookup_type`/`lookup_constructor` search by name.
+
+### Inference Module Structure
+
+Type inference is split into focused modules:
+- `infer_error` — `Type_error` exception (shared by all inference modules)
+- `infer_type_expr` — converts source type expressions to internal types
+- `infer_pattern` — infers pattern types and extracts bindings
+- `infer_expr` — infers expression types (Algorithm W)
+- `infer_type_decl` — processes type declarations
+- `infer_program` — top-level entry point
+
+## Testing
+
+Expect tests with `ppx_expect`. The workflow:
+1. Write test with empty expectation `[%expect {| |}]`
+2. `dune runtest` to see diff
+3. `dune promote` to accept correct output
+4. Test now has the correct expectation
+
+## Coverage
+
+We aim for 100% test coverage on hand-written library code. Coverage uses **bisect_ppx** and is inert during normal builds.
+
+### Scripts
+
+- **`./scripts/coverage.sh`** — Runs instrumented tests and prints a per-file coverage summary. Also generates `coverage.json` (Coveralls format).
+- **`./scripts/uncovered_lines.sh`** — Parses `coverage.json` and prints the exact uncovered source lines with line numbers. Run this after `coverage.sh`.
+
+### Coverage improvement workflow
+
+1. **Run coverage**: `./scripts/coverage.sh`
+2. **Find uncovered lines**: `./scripts/uncovered_lines.sh`
+3. **Read the output** to understand what each uncovered line does and why it's not covered. The uncovered code falls into categories:
+   - **Error paths** (e.g. "Unbound type", "Constructor does not take an argument") — need negative test cases that trigger the error
+   - **Rarely-used code paths** (e.g. alias expansion in occurs check, univar handling in unify) — need test programs that exercise the specific feature
+   - **Unreachable code** (e.g. `assert false`, `failwith "unreachable"`) — annotate with `[@coverage off]`
+   - **Generated code** (sexp/compare derivers, parser tables) — annotate with `[@@@coverage off]`/`[@@@coverage on]` around the generated sections
+4. **Write tests** targeting the uncovered code. Each test should go in the appropriate `test/test_*.ml` file. Use empty expectations `[%expect {| |}]` and promote.
+5. **Re-run coverage** to verify improvement.
+6. **Repeat** until all files show 100%.
+
+### Coverage exclusion attributes
+
+- `[@coverage off]` on an expression: excludes that expression (use for `assert false`)
+- `[@@@coverage off]` / `[@@@coverage on]`: excludes a block of top-level items (use for `[@@deriving]` generated code, parser tables)
+
+### What NOT to exclude
+
+Do not exclude error handling code — those paths should have tests. Only exclude genuinely unreachable code (`assert false`) and generated code (sexp/compare derivers, parser automaton).
+
+## Language Syntax Summary
+
+```
+(* Top-level declarations *)
+type 'a option = None | Some of 'a
+val id = fun x -> x
+val id x = x                              (* sugar for above *)
+val rec length lst = match lst with        (* recursive *)
+  | Nil -> 0
+  | Cons (_, xs) -> 1 + length xs
+  end
+
+(* Expressions *)
+let x = e1 in e2                           (* let-in expression *)
+let f x y = e1 in e2                       (* let-in with params *)
+fun x -> e                                 (* lambda *)
+if c then t else f end                     (* conditional with end *)
+match e with | p1 -> e1 | p2 -> e2 end    (* match with end *)
+(e : t)                                    (* type annotation *)
+(p : t)                                    (* pattern annotation *)
+e1 + e2                                    (* operators *)
+f x                                        (* application *)
+```
+
+Key differences from OCaml:
+- `val` for top-level bindings (not `let`)
+- `match` and `if` require `end` terminators
+- No bare top-level expressions (use `val _ = expr`)
+- Integer-only comparison operators (no polymorphic equality)
