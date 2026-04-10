@@ -66,6 +66,13 @@ let make_binop startpos endpos op_startpos op_endpos op_name e1 e2 =
 %token UNDERSCORE
 %token EOF
 
+(* Bare UIDENT (constructor without argument) has lower precedence than
+   tokens that can start an atomic_expr, so that UIDENT followed by an
+   atomic_expr is parsed as constructor application rather than as a
+   bare constructor followed by function application. *)
+%nonassoc below_ATOMIC
+%nonassoc IDENT UIDENT INT TRUE FALSE LPAREN
+
 (* Precedence for operators *)
 %right OR
 %right AND
@@ -237,13 +244,16 @@ binop_expr:
   | e = app_expr                              { e }
 
 app_expr:
+  | name = UIDENT e = atomic_expr
+    { mk $startpos $endpos (e_con name (Some e)) }
   | f = app_expr e = atomic_expr
     { mk $startpos $endpos (e_app f e) }
   | e = atomic_expr { e }
 
 atomic_expr:
   | name = IDENT                   { mk $startpos $endpos (e_var name) }
-  | name = UIDENT                  { mk $startpos $endpos (e_con name None) }
+  | name = UIDENT  %prec below_ATOMIC
+    { mk $startpos $endpos (e_con name None) }
   | n = INT                        { mk $startpos $endpos (e_lit (Int n)) }
   | TRUE                           { mk $startpos $endpos (e_lit (Bool true)) }
   | FALSE                          { mk $startpos $endpos (e_lit (Bool false)) }

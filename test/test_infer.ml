@@ -702,7 +702,7 @@ let%expect_test "pattern destructuring shares generalized variables" =
     {|
 type 'a list = Nil | Cons of 'a * 'a list
 
-val (a, b) = (Nil, Nil)
+val (a, b) = ((Nil, Nil) : 'a list * 'a list)
 val _ = (Cons (5, a), Cons (true, b))
 |};
   [%expect
@@ -714,17 +714,13 @@ val _ = (Cons (5, a), Cons (true, b))
     b : 'a list
     _ : int list * bool list |}]
 ;;
-(* CR: This isn't the test that I described in the earlier PR. This would still
-   work with the old broken code because nothing is forcing [a] and [b] to use
-   the same unification variable before generalization. You need a type
-   annotation to do that. *)
 
 let%expect_test "top-level pattern destructuring shares generalized variables" =
   type_check_and_show
     {|
 type 'a list = Nil | Cons of 'a * 'a list
 
-val (a, b) = (Nil, Nil)
+val (a, b) = ((Nil, Nil) : 'a list * 'a list)
 val x = Cons (5, a)
 val y = Cons (true, b)
 |};
@@ -745,7 +741,7 @@ let%expect_test "expression-level pattern destructuring shares generalized varia
 type 'a list = Nil | Cons of 'a * 'a list
 
 val _ =
-  let (a, b) = (Nil, Nil) in
+  let (a, b) = ((Nil, Nil) : 'a list * 'a list) in
   (Cons (5, a), Cons (true, b))
 |};
   [%expect
@@ -763,4 +759,236 @@ type 'a option = None | Some of 'a
 val f = Some
 |};
   [%expect {| Type error at line 4, col 8: Constructor Some requires an argument |}]
+;;
+
+(* Value restriction tests for each expression form *)
+
+let%expect_test "value restriction: variable is a value" =
+  type_check_and_show {|
+val id = fun x -> x
+val f = id
+val _ = (f 1, f true)
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    id : 'a -> 'a
+    f : 'a -> 'a
+    _ : int * bool |}]
+;;
+
+let%expect_test "value restriction: literal is a value" =
+  type_check_and_show {|
+val x = 42
+|};
+  [%expect {|
+    Type-checking succeeded
+    x : int |}]
+;;
+
+let%expect_test "value restriction: lambda is a value" =
+  type_check_and_show {|
+val f = fun x -> x
+val _ = (f 1, f true)
+|};
+  [%expect {|
+    Type-checking succeeded
+    f : 'a -> 'a
+    _ : int * bool |}]
+;;
+
+let%expect_test "value restriction: nullary constructor is a value" =
+  type_check_and_show
+    {|
+type 'a option = None | Some of 'a
+val x = None
+val _ = (Some 1, x)
+val _ = (Some true, x)
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    None : 'a option
+    Some : 'a -> 'a option
+    x : 'a option
+    _ : int option * 'a option
+    _ : bool option * 'a option |}]
+;;
+
+let%expect_test "value restriction: constructor with value argument is a value" =
+  type_check_and_show
+    {|
+type 'a option = None | Some of 'a
+val x = Some (fun y -> y)
+val _ = match x with | None -> 0 | Some f -> f 42 end
+val _ = match x with | None -> true | Some f -> f true end
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    None : 'a option
+    Some : 'a -> 'a option
+    x : ('a -> 'a) option
+    _ : int
+    _ : bool |}]
+;;
+
+let%expect_test "value restriction: tuple of values is a value" =
+  type_check_and_show
+    {|
+val id = fun x -> x
+val pair = (id, id)
+val _ =
+  let (f, g) = pair in
+  (f 1, g true)
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    id : 'a -> 'a
+    pair : ('a -> 'a) * ('b -> 'b)
+    _ : int * bool |}]
+;;
+
+let%expect_test "value restriction: type annotation on value is a value" =
+  type_check_and_show {|
+val id = (fun x -> x : 'a -> 'a)
+val _ = (id 1, id true)
+|};
+  [%expect {|
+    Type-checking succeeded
+    id : 'a -> 'a
+    _ : int * bool |}]
+;;
+
+let%expect_test "value restriction: application is not a value" =
+  type_check_and_show {|
+val id = fun x -> x
+val f = id id
+val _ = (f 1, f true)
+|};
+  [%expect {| Type error at line 4, col 14: Type mismatch: Type mismatch |}]
+;;
+
+let%expect_test "value restriction: let-in with value body is a value" =
+  type_check_and_show {|
+val f = let x = 1 in fun y -> y
+val _ = (f 1, f true)
+|};
+  [%expect {|
+    Type-checking succeeded
+    f : 'a -> 'a
+    _ : int * bool |}]
+;;
+
+let%expect_test "value restriction: let-in with params is a value" =
+  type_check_and_show
+    {|
+val id = fun x -> x
+val f = let g x = id id in fun y -> y
+val _ = (f 1, f true)
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    id : 'a -> 'a
+    f : 'a -> 'a
+    _ : int * bool |}]
+;;
+
+let%expect_test "value restriction: if with value branches is a value" =
+  type_check_and_show
+    {|
+val f = if true then fun x -> x else fun x -> x end
+val _ = (f 1, f true)
+|};
+  [%expect {|
+    Type-checking succeeded
+    f : 'a -> 'a
+    _ : int * bool |}]
+;;
+
+let%expect_test "value restriction: match with value scrutinee and bodies is a value" =
+  type_check_and_show
+    {|
+val f = match () with | () -> fun x -> x end
+val _ = (f 1, f true)
+|};
+  [%expect {|
+    Type-checking succeeded
+    f : 'a -> 'a
+    _ : int * bool |}]
+;;
+
+let%expect_test "value restriction: let-in with non-value body is not a value" =
+  type_check_and_show
+    {|
+val id = fun x -> x
+val f = let x = 1 in id id
+val _ = (f 1, f true)
+|};
+  [%expect {| Type error at line 4, col 14: Type mismatch: Type mismatch |}]
+;;
+
+let%expect_test "value restriction: if with one non-value branch is not a value" =
+  type_check_and_show
+    {|
+val id = fun x -> x
+val f = if true then fun x -> x else id id end
+val _ = (f 1, f true)
+|};
+  [%expect {| Type error at line 4, col 14: Type mismatch: Type mismatch |}]
+;;
+
+let%expect_test "value restriction: if with other non-value branch is not a value" =
+  type_check_and_show
+    {|
+val id = fun x -> x
+val f = if true then id id else fun x -> x end
+val _ = (f 1, f true)
+|};
+  [%expect {| Type error at line 4, col 14: Type mismatch: Type mismatch |}]
+;;
+
+let%expect_test "value restriction: match with non-value body is not a value" =
+  type_check_and_show
+    {|
+val id = fun x -> x
+val f = match () with | () -> id id end
+val _ = (f 1, f true)
+|};
+  [%expect {| Type error at line 4, col 14: Type mismatch: Type mismatch |}]
+;;
+
+let%expect_test "value restriction: match with non-value scrutinee is not a value" =
+  type_check_and_show
+    {|
+val id = fun x -> x
+val f = match id id with | _ -> fun x -> x end
+val _ = (f 1, f true)
+|};
+  [%expect {| Type error at line 4, col 14: Type mismatch: Type mismatch |}]
+;;
+
+let%expect_test "value restriction: constructor with non-value argument is not a value" =
+  type_check_and_show
+    {|
+type 'a option = None | Some of 'a
+val id = fun x -> x
+val x = Some (id id)
+val _ = match x with | None -> 0 | Some f -> f 42 end
+val _ = match x with | None -> true | Some f -> f true end
+|};
+  [%expect {| Type error at line 6, col 48: Type mismatch: Type mismatch |}]
+;;
+
+let%expect_test "value restriction: tuple with non-value element is not a value" =
+  type_check_and_show
+    {|
+val id = fun x -> x
+val pair = (id id, id id)
+val (f, g) = pair
+val _ = (f 1, f true)
+|};
+  [%expect {| Type error at line 5, col 14: Type mismatch: Type mismatch |}]
 ;;

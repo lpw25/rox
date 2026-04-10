@@ -683,15 +683,11 @@ let%expect_test "constructor with argument" =
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
          (val_body
           ((value
-            (App
-             ((value (Con Some ()))
-              (loc
-               ((line_start 1) (col_start 8) (line_end 1) (col_end 12)
-                (filename ""))))
-             ((value (Lit (Int 42)))
-              (loc
-               ((line_start 1) (col_start 13) (line_end 1) (col_end 15)
-                (filename ""))))))
+            (Con Some
+             (((value (Lit (Int 42)))
+               (loc
+                ((line_start 1) (col_start 13) (line_end 1) (col_end 15)
+                 (filename "")))))))
            (loc
             ((line_start 1) (col_start 8) (line_end 1) (col_end 15)
              (filename "")))))))
@@ -712,42 +708,34 @@ let%expect_test "constructor application chain" =
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
          (val_body
           ((value
-            (App
-             ((value (Con Cons ()))
-              (loc
-               ((line_start 1) (col_start 8) (line_end 1) (col_end 12)
-                (filename ""))))
-             ((value
-               (Tuple
-                (((value (Lit (Int 1)))
-                  (loc
-                   ((line_start 1) (col_start 14) (line_end 1) (col_end 15)
-                    (filename ""))))
-                 ((value
-                   (App
-                    ((value (Con Cons ()))
-                     (loc
-                      ((line_start 1) (col_start 17) (line_end 1) (col_end 21)
-                       (filename ""))))
-                    ((value
-                      (Tuple
-                       (((value (Lit (Int 2)))
-                         (loc
-                          ((line_start 1) (col_start 23) (line_end 1)
-                           (col_end 24) (filename ""))))
-                        ((value (Con Nil ()))
-                         (loc
-                          ((line_start 1) (col_start 26) (line_end 1)
-                           (col_end 29) (filename "")))))))
-                     (loc
-                      ((line_start 1) (col_start 22) (line_end 1) (col_end 30)
-                       (filename ""))))))
-                  (loc
-                   ((line_start 1) (col_start 17) (line_end 1) (col_end 30)
-                    (filename "")))))))
-              (loc
-               ((line_start 1) (col_start 13) (line_end 1) (col_end 31)
-                (filename ""))))))
+            (Con Cons
+             (((value
+                (Tuple
+                 (((value (Lit (Int 1)))
+                   (loc
+                    ((line_start 1) (col_start 14) (line_end 1) (col_end 15)
+                     (filename ""))))
+                  ((value
+                    (Con Cons
+                     (((value
+                        (Tuple
+                         (((value (Lit (Int 2)))
+                           (loc
+                            ((line_start 1) (col_start 23) (line_end 1)
+                             (col_end 24) (filename ""))))
+                          ((value (Con Nil ()))
+                           (loc
+                            ((line_start 1) (col_start 26) (line_end 1)
+                             (col_end 29) (filename "")))))))
+                       (loc
+                        ((line_start 1) (col_start 22) (line_end 1) (col_end 30)
+                         (filename "")))))))
+                   (loc
+                    ((line_start 1) (col_start 17) (line_end 1) (col_end 30)
+                     (filename "")))))))
+               (loc
+                ((line_start 1) (col_start 13) (line_end 1) (col_end 31)
+                 (filename "")))))))
            (loc
             ((line_start 1) (col_start 8) (line_end 1) (col_end 31)
              (filename "")))))))
@@ -1957,24 +1945,20 @@ val map_option = fun f -> fun opt ->
                        ((line_start 7) (col_start 4) (line_end 7) (col_end 10)
                         (filename ""))))
                      ((value
-                       (App
-                        ((value (Con Some ()))
-                         (loc
-                          ((line_start 7) (col_start 14) (line_end 7)
-                           (col_end 18) (filename ""))))
-                        ((value
-                          (App
-                           ((value (Var f))
-                            (loc
-                             ((line_start 7) (col_start 20) (line_end 7)
-                              (col_end 21) (filename ""))))
-                           ((value (Var x))
-                            (loc
-                             ((line_start 7) (col_start 22) (line_end 7)
-                              (col_end 23) (filename ""))))))
-                         (loc
-                          ((line_start 7) (col_start 19) (line_end 7)
-                           (col_end 24) (filename ""))))))
+                       (Con Some
+                        (((value
+                           (App
+                            ((value (Var f))
+                             (loc
+                              ((line_start 7) (col_start 20) (line_end 7)
+                               (col_end 21) (filename ""))))
+                            ((value (Var x))
+                             (loc
+                              ((line_start 7) (col_start 22) (line_end 7)
+                               (col_end 23) (filename ""))))))
+                          (loc
+                           ((line_start 7) (col_start 19) (line_end 7)
+                            (col_end 24) (filename "")))))))
                       (loc
                        ((line_start 7) (col_start 14) (line_end 7) (col_end 24)
                         (filename ""))))))))
@@ -2069,51 +2053,47 @@ val rec length = fun lst ->
                        ((line_start 7) (col_start 4) (line_end 7) (col_end 16)
                         (filename ""))))
                      ((value
-                       (App
-                        ((value (Con Cons ()))
-                         (loc
-                          ((line_start 7) (col_start 20) (line_end 7)
-                           (col_end 24) (filename ""))))
-                        ((value
-                          (Tuple
-                           (((value
-                              (App
-                               ((value (Var f))
-                                (loc
-                                 ((line_start 7) (col_start 26) (line_end 7)
-                                  (col_end 27) (filename ""))))
-                               ((value (Var x))
-                                (loc
-                                 ((line_start 7) (col_start 28) (line_end 7)
-                                  (col_end 29) (filename ""))))))
-                             (loc
-                              ((line_start 7) (col_start 26) (line_end 7)
-                               (col_end 29) (filename ""))))
-                            ((value
-                              (App
-                               ((value
-                                 (App
-                                  ((value (Var map))
-                                   (loc
-                                    ((line_start 7) (col_start 31) (line_end 7)
-                                     (col_end 34) (filename ""))))
-                                  ((value (Var f))
-                                   (loc
-                                    ((line_start 7) (col_start 35) (line_end 7)
-                                     (col_end 36) (filename ""))))))
-                                (loc
-                                 ((line_start 7) (col_start 31) (line_end 7)
-                                  (col_end 36) (filename ""))))
-                               ((value (Var xs))
-                                (loc
-                                 ((line_start 7) (col_start 37) (line_end 7)
-                                  (col_end 39) (filename ""))))))
-                             (loc
-                              ((line_start 7) (col_start 31) (line_end 7)
-                               (col_end 39) (filename "")))))))
-                         (loc
-                          ((line_start 7) (col_start 25) (line_end 7)
-                           (col_end 40) (filename ""))))))
+                       (Con Cons
+                        (((value
+                           (Tuple
+                            (((value
+                               (App
+                                ((value (Var f))
+                                 (loc
+                                  ((line_start 7) (col_start 26) (line_end 7)
+                                   (col_end 27) (filename ""))))
+                                ((value (Var x))
+                                 (loc
+                                  ((line_start 7) (col_start 28) (line_end 7)
+                                   (col_end 29) (filename ""))))))
+                              (loc
+                               ((line_start 7) (col_start 26) (line_end 7)
+                                (col_end 29) (filename ""))))
+                             ((value
+                               (App
+                                ((value
+                                  (App
+                                   ((value (Var map))
+                                    (loc
+                                     ((line_start 7) (col_start 31) (line_end 7)
+                                      (col_end 34) (filename ""))))
+                                   ((value (Var f))
+                                    (loc
+                                     ((line_start 7) (col_start 35) (line_end 7)
+                                      (col_end 36) (filename ""))))))
+                                 (loc
+                                  ((line_start 7) (col_start 31) (line_end 7)
+                                   (col_end 36) (filename ""))))
+                                ((value (Var xs))
+                                 (loc
+                                  ((line_start 7) (col_start 37) (line_end 7)
+                                   (col_end 39) (filename ""))))))
+                              (loc
+                               ((line_start 7) (col_start 31) (line_end 7)
+                                (col_end 39) (filename "")))))))
+                          (loc
+                           ((line_start 7) (col_start 25) (line_end 7)
+                            (col_end 40) (filename "")))))))
                       (loc
                        ((line_start 7) (col_start 20) (line_end 7) (col_end 40)
                         (filename ""))))))))

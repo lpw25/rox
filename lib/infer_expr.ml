@@ -7,7 +7,15 @@ let rec is_value (e : Ast.expr) =
   | Con (_, None) -> true
   | Con (_, Some arg) -> is_value arg.value
   | Tuple es -> List.for_all (fun e -> is_value e.Ast.value) es
-  | _ -> false
+  | Constraint (e, _) -> is_value e.value
+  | Let (_, params, def, body) ->
+    (params <> [] || is_value def.value) && is_value body.value
+  | Let_rec (_, _, _, body) -> is_value body.value
+  | If (_, then_e, else_e) -> is_value then_e.value && is_value else_e.value
+  | Match (scrutinee, cases) ->
+    is_value scrutinee.value
+    && List.for_all (fun (_, (body : Ast.expr Ast.located)) -> is_value body.value) cases
+  | App _ -> false
 ;;
 
 (** Add pattern bindings to the environment *)
@@ -48,22 +56,6 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
     let env = add_pattern_bindings env bindings in
     let body_ty = infer_expr env body in
     Types.Arrow (pat_ty, body_ty)
-  | App ({ value = Con (name, None); _ }, arg) ->
-    (* Constructor application: desugar App(Con(name, None), arg) *)
-    (match Env.lookup_constructor name env with
-     | None ->
-       Infer_error.type_error loc (Printf.sprintf "Undefined constructor: %s" name)
-     | Some con_info ->
-       let fresh_arg, fresh_result = Unify.instantiate_constructor env con_info in
-       (match fresh_arg with
-        | None ->
-          Infer_error.type_error
-            loc
-            (Printf.sprintf "Constructor %s does not take an argument" name)
-        | Some fa ->
-          let arg_ty = infer_expr env arg in
-          unify_expr env loc fa arg_ty;
-          fresh_result))
   | App (func, arg) ->
     let func_ty = infer_expr env func in
     let arg_ty = infer_expr env arg in
