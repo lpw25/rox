@@ -122,7 +122,7 @@ let add_type (info : string type_info) env =
 (** Update an existing type definition's params and kind. *)
 let set_type_kind ident type_params kind env =
   match Ident.Map.find_opt ident env.types with
-  | None -> failwith "set_type_kind: type not found"
+  | None -> failwith "set_type_kind: type not found" [@coverage off]
   | Some info ->
     let updated = { info with type_params; type_kind = kind } in
     { env with

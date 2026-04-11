@@ -6,12 +6,12 @@ exception Scope_escape of Ident.type_ident
 (** Copy a type, replacing Univar nodes where subst is set.
     Preserves physical sharing where possible. *)
 let rec copy ty =
+  let ty = Types.repr ty in
   match ty with
   | Types.Univar uv ->
     (match uv.subst with
      | Some subst -> subst
      | None -> ty)
-  | Types.Var { binding = Some bound; _ } -> copy bound
   | Types.Var _ -> ty
   | Types.Constr { constr_args = []; _ } -> ty
   | Types.Constr { constr_id; constr_args; _ } ->
@@ -22,7 +22,8 @@ let rec copy ty =
   | Types.Arrow (t1, t2) ->
     let t1_copy = copy t1 in
     let t2_copy = copy t2 in
-    if t1_copy == t1 && t2_copy == t2 then ty else Types.Arrow (t1_copy, t2_copy)
+    if t1_copy == t1 && t2_copy == t2 then ty
+    else Types.Arrow (t1_copy, t2_copy)
   | Types.Tuple ts ->
     let ts_copy = List.map copy ts in
     if List.for_all2 ( == ) ts ts_copy then ty else Types.Tuple ts_copy
@@ -137,7 +138,7 @@ let rec unify env t1 t2 =
       (* First short-circuit some cases that don't need expansion *)
       match t1, t2 with
       | Types.Var tv1, Types.Var tv2 when tv1.id = tv2.id ->
-        assert (Env.bound_variable tv1 env && Env.bound_variable tv2 env)
+        assert (Env.bound_variable tv1 env && Env.bound_variable tv2 env) [@coverage off]
       | Types.Var tv, t | t, Types.Var tv -> unify_var env ~orig_t1:t1 ~orig_t2:t2 tv t
       | Types.Constr c1, Types.Constr c2
         when c1.constr_args = [] && Ident.equal c1.constr_id c2.constr_id ->
@@ -145,12 +146,13 @@ let rec unify env t1 t2 =
         assert (c2.constr_args = [])
       | _ ->
         (* Now do expansion *)
-        let t1 = expand_head env t1 in
-        let t2 = expand_head env t2 in
+        let t1 = Types.repr (expand_head env t1) in
+        let t2 = Types.repr (expand_head env t2) in
         (match t1, t2 with
          | Types.Var tv1, Types.Var tv2 when tv1.id = tv2.id ->
            assert (Env.bound_variable tv1 env && Env.bound_variable tv2 env)
-         | Types.Var tv, t | t, Types.Var tv -> unify_var env ~orig_t1:t1 ~orig_t2:t2 tv t
+         | Types.Var tv, t | t, Types.Var tv ->
+           unify_var env ~orig_t1:t1 ~orig_t2:t2 tv t
          | Types.Constr c1, Types.Constr c2 when Ident.equal c1.constr_id c2.constr_id ->
            assert (Env.bound_ident c1.constr_id env);
            List.iter2 (fun t1 t2 -> unify env t1 t2) c1.constr_args c2.constr_args

@@ -14,10 +14,10 @@ let rec collect_vars_in_order acc ty =
   match ty with
   | Types.Var { id; binding = None; _ } ->
     if List.mem_assoc id acc then acc else acc @ [ id, List.length acc ]
-  | Types.Var { binding = Some _; _ } -> acc
+  | Types.Var { binding = Some _; _ } -> assert false [@coverage off]
   | Types.Univar { uid; subst = None } ->
     if List.mem_assoc uid acc then acc else acc @ [ uid, List.length acc ]
-  | Types.Univar { subst = Some _; _ } -> acc
+  | Types.Univar { subst = Some _; _ } -> assert false [@coverage off]
   | Types.Constr { constr_args; _ } ->
     List.fold_left collect_vars_in_order acc constr_args
   | Types.Arrow (t1, t2) ->
@@ -32,18 +32,12 @@ let string_of_ty ty =
   let rec go ty =
     let ty = Types.repr ty in
     match ty with
-    | Types.Var { id; binding = None; _ } ->
-      (match List.assoc_opt id var_names with
-       | Some idx -> name_of_index idx
-       | None -> "'" ^ string_of_int id)
+    | Types.Var { id; binding = None; _ } -> name_of_index (List.assoc id var_names)
     | Types.Var { binding = Some _; _ } ->
-      failwith "unreachable: repr should have followed binding"
-    | Types.Univar { uid; subst = None } ->
-      (match List.assoc_opt uid var_names with
-       | Some idx -> name_of_index idx
-       | None -> "'" ^ string_of_int uid)
+      failwith "unreachable: repr should have followed binding" [@coverage off]
+    | Types.Univar { uid; subst = None } -> name_of_index (List.assoc uid var_names)
     | Types.Univar { subst = Some _; _ } ->
-      failwith "unreachable: repr should have followed subst"
+      failwith "unreachable: repr should have followed subst" [@coverage off]
     | Types.Constr { constr_id; constr_args; _ } ->
       let name = Ident.name constr_id in
       (match constr_args with

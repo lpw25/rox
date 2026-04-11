@@ -22,7 +22,10 @@ let infer_program (program : Ast.program) : Env.t =
            Infer_expr.unify_expr inner_env val_body.loc tv expr_ty;
            if val_params = [] && not (Infer_expr.is_value val_body.value)
            then
-             Infer_error.type_error val_body.loc "Recursive definitions must be functions";
+             raise
+               (Infer_error.type_error
+                  val_body.loc
+                  "Recursive definitions must be functions");
            let gen_scheme = Unify.generalize env tv in
            let env =
              Env.set_value

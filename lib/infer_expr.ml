@@ -47,7 +47,8 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
   | Var name ->
     (match Env.lookup_value name env with
      | Some info -> Unify.instantiate env info.value_scheme
-     | None -> Infer_error.type_error loc (Printf.sprintf "Undefined variable: %s" name))
+     | None ->
+       raise (Infer_error.type_error loc (Printf.sprintf "Undefined variable: %s" name)))
   | Lit (Int _) -> Infer_pattern.lookup_type_by_name env "int"
   | Lit (Bool _) -> Infer_pattern.lookup_type_by_name env "bool"
   | Lit Unit -> Infer_pattern.lookup_type_by_name env "unit"
@@ -63,18 +64,19 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
     (try Unify.unify env func_ty (Types.Arrow (arg_ty, result_ty)) with
      | Unify.Unification_error (_ty1, _ty2, msg) ->
        if String.length msg > 0 && msg.[0] = 'O' (* Occurs check *)
-       then Infer_error.type_error loc msg
+       then raise (Infer_error.type_error loc msg)
        else (
          let func_ty_repr = Types.repr func_ty in
          match func_ty_repr with
          | Types.Arrow _ ->
-           Infer_error.type_error loc (Printf.sprintf "Type mismatch: %s" msg)
+           raise (Infer_error.type_error loc (Printf.sprintf "Type mismatch: %s" msg))
          | _ ->
-           Infer_error.type_error
-             loc
-             (Printf.sprintf
-                "Cannot apply non-function type %s"
-                (Print.string_of_ty func_ty))));
+           raise
+             (Infer_error.type_error
+                loc
+                (Printf.sprintf
+                   "Cannot apply non-function type %s"
+                   (Print.string_of_ty func_ty)))));
     result_ty
   | Let (pat, params, e1, e2) ->
     let inner_env = Env.enter_level env in
@@ -121,7 +123,8 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
   | Con (name, arg) ->
     (match Env.lookup_constructor name env with
      | None ->
-       Infer_error.type_error loc (Printf.sprintf "Undefined constructor: %s" name)
+       raise
+         (Infer_error.type_error loc (Printf.sprintf "Undefined constructor: %s" name))
      | Some con_info ->
        let fresh_arg, fresh_result = Unify.instantiate_constructor env con_info in
        (match fresh_arg, arg with
@@ -131,13 +134,15 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
           unify_expr env loc fa arg_ty;
           fresh_result
         | None, Some _ ->
-          Infer_error.type_error
-            loc
-            (Printf.sprintf "Constructor %s does not take an argument" name)
+          raise
+            (Infer_error.type_error
+               loc
+               (Printf.sprintf "Constructor %s does not take an argument" name))
         | Some _, None ->
-          Infer_error.type_error
-            loc
-            (Printf.sprintf "Constructor %s requires an argument" name)))
+          raise
+            (Infer_error.type_error
+               loc
+               (Printf.sprintf "Constructor %s requires an argument" name))))
   | If (cond, then_e, else_e) ->
     let cond_ty = infer_expr env cond in
     let bool_ty = Infer_pattern.lookup_type_by_name env "bool" in
@@ -146,12 +151,13 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
     let else_ty = infer_expr env else_e in
     (try Unify.unify env then_ty else_ty with
      | Unify.Unification_error (_ty1, _ty2, _msg) ->
-       Infer_error.type_error
-         loc
-         (Printf.sprintf
-            "If branches have different types: %s and %s"
-            (Print.string_of_ty then_ty)
-            (Print.string_of_ty else_ty)));
+       raise
+         (Infer_error.type_error
+            loc
+            (Printf.sprintf
+               "If branches have different types: %s and %s"
+               (Print.string_of_ty then_ty)
+               (Print.string_of_ty else_ty))));
     then_ty
   | Constraint (e, te) ->
     let ty = infer_expr env e in
@@ -166,12 +172,13 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
         let pat_ty, bindings = Infer_pattern.infer_pattern env pat in
         (try Unify.unify env scrut_ty pat_ty with
          | Unify.Unification_error (_ty1, _ty2, _msg) ->
-           Infer_error.type_error
-             pat.loc
-             (Printf.sprintf
-                "Pattern type %s doesn't match scrutinee type %s"
-                (Print.string_of_ty pat_ty)
-                (Print.string_of_ty scrut_ty)));
+           raise
+             (Infer_error.type_error
+                pat.loc
+                (Printf.sprintf
+                   "Pattern type %s doesn't match scrutinee type %s"
+                   (Print.string_of_ty pat_ty)
+                   (Print.string_of_ty scrut_ty))));
         let body_env = add_pattern_bindings env bindings in
         let body_ty = infer_expr body_env body in
         unify_expr env body.loc result_ty body_ty)
@@ -181,11 +188,12 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
 and unify_expr env loc t1 t2 =
   try Unify.unify env t1 t2 with
   | Unify.Unification_error (ty1, ty2, msg) ->
-    Infer_error.type_error
-      loc
-      (Printf.sprintf
-         "%s: Cannot unify %s with %s"
-         msg
-         (Print.string_of_ty ty1)
-         (Print.string_of_ty ty2))
+    raise
+      (Infer_error.type_error
+         loc
+         (Printf.sprintf
+            "%s: Cannot unify %s with %s"
+            msg
+            (Print.string_of_ty ty1)
+            (Print.string_of_ty ty2)))
 ;;

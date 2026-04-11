@@ -24,7 +24,8 @@ let rec infer_pattern env (pat : Ast.pattern Ast.located)
   | Con (name, arg_pat) ->
     (match Env.lookup_constructor name env with
      | None ->
-       Infer_error.type_error loc (Printf.sprintf "Undefined constructor: %s" name)
+       raise
+         (Infer_error.type_error loc (Printf.sprintf "Undefined constructor: %s" name))
      | Some con_info ->
        let fresh_arg, fresh_result = Unify.instantiate_constructor env con_info in
        (match fresh_arg, arg_pat with
@@ -34,13 +35,15 @@ let rec infer_pattern env (pat : Ast.pattern Ast.located)
           unify_pat env loc arg_ty fa;
           fresh_result, bindings
         | None, Some _ ->
-          Infer_error.type_error
-            loc
-            (Printf.sprintf "Constructor %s does not take an argument" name)
+          raise
+            (Infer_error.type_error
+               loc
+               (Printf.sprintf "Constructor %s does not take an argument" name))
         | Some _, None ->
-          Infer_error.type_error
-            loc
-            (Printf.sprintf "Constructor %s requires an argument" name)))
+          raise
+            (Infer_error.type_error
+               loc
+               (Printf.sprintf "Constructor %s requires an argument" name))))
   | Tuple pats ->
     let tys_and_bindings = List.map (infer_pattern env) pats in
     let tys = List.map fst tys_and_bindings in
@@ -55,14 +58,15 @@ let rec infer_pattern env (pat : Ast.pattern Ast.located)
 and unify_pat env loc t1 t2 =
   try Unify.unify env t1 t2 with
   | Unify.Unification_error (_ty1, _ty2, msg) ->
-    Infer_error.type_error loc (Printf.sprintf "%s" msg)
+    raise (Infer_error.type_error loc (Printf.sprintf "%s" msg))
 
 (** Lookup a built-in type by name *)
 and lookup_type_by_name env name =
   match Env.lookup_type name env with
   | Some info -> Types.constr info.type_ident []
   | None ->
-    Infer_error.type_error
-      Ast.dummy_loc
-      (Printf.sprintf "Built-in type %s not found" name)
+    raise
+      (Infer_error.type_error
+         Ast.dummy_loc
+         (Printf.sprintf "Built-in type %s not found" name)) [@coverage off]
 ;;

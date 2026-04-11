@@ -76,6 +76,5 @@ let rec repr = function
     let ty' = repr ty in
     if ty' != ty then tvar.binding <- Some ty';
     ty'
-  | Univar { subst = Some ty; _ } -> ty
   | ty -> ty
 ;;

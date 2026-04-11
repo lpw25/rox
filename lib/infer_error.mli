@@ -2,5 +2,5 @@
 
 exception Type_error of Ast.location * string
 
-(** Raise a type error at a given location *)
-val type_error : Ast.location -> string -> 'a
+(** Create a type error exception value *)
+val type_error : Ast.location -> string -> exn

@@ -2,5 +2,5 @@
 
 exception Type_error of Ast.location * string
 
-(** Raise a type error at a given location *)
-let type_error loc msg = raise (Type_error (loc, msg))
+(** Create a type error exception value *)
+let type_error loc msg = Type_error (loc, msg)
