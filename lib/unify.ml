@@ -22,8 +22,7 @@ let rec copy ty =
   | Types.Arrow (t1, t2) ->
     let t1_copy = copy t1 in
     let t2_copy = copy t2 in
-    if t1_copy == t1 && t2_copy == t2 then ty
-    else Types.Arrow (t1_copy, t2_copy)
+    if t1_copy == t1 && t2_copy == t2 then ty else Types.Arrow (t1_copy, t2_copy)
   | Types.Tuple ts ->
     let ts_copy = List.map copy ts in
     if List.for_all2 ( == ) ts ts_copy then ty else Types.Tuple ts_copy
@@ -67,25 +66,59 @@ let rec expand_head env ty =
   | _ -> ty
 ;;
 
-(** Check if a type variable occurs in a type (for occurs check).
-    If the variable occurs under a type alias, tries expanding the alias
-    since the variable may not appear in the expansion. *)
-let rec occurs env (tvar : Types.type_var) ty =
+(** Result of the occurs check. *)
+type occurs_result =
+  | Absent (** Variable does not occur *)
+  | Absent_after_expansion of Types.ty
+  (** Variable does not occur after alias expansion *)
+  | Present (** Variable occurs (infinite type error) *)
+
+(** Simple structural check: does the variable occur anywhere in the type? *)
+let rec occurs_check (tvar : Types.type_var) ty =
   let ty = Types.repr ty in
   match ty with
   | Types.Var tv -> tvar.id = tv.id
   | Types.Univar _ -> false
+  | Types.Constr c -> List.exists (occurs_check tvar) c.constr_args
+  | Types.Arrow (t1, t2) -> occurs_check tvar t1 || occurs_check tvar t2
+  | Types.Tuple ts -> List.exists (occurs_check tvar) ts
+;;
+
+exception Occurs
+
+(** Try to return a type with all occurrences of [tvar] eliminated by
+    expanding aliases. Raises [Occurs] if an occurrence cannot be
+    removed. Only expands aliases where needed to eliminate the variable. *)
+let rec expand_occurrences env (tvar : Types.type_var) ty =
+  let ty = Types.repr ty in
+  match ty with
+  | Types.Var tv -> if tvar.id = tv.id then raise Occurs else ty
+  | Types.Univar _ -> ty
   | Types.Constr c ->
-    if List.exists (occurs env tvar) c.constr_args
-    then (
-      (* The variable occurs in the args — but if this is an alias,
-         expanding may eliminate the occurrence *)
-      match try_expand env c with
-      | Some expanded -> occurs env tvar expanded
-      | None -> true)
-    else false
-  | Types.Arrow (t1, t2) -> occurs env tvar t1 || occurs env tvar t2
-  | Types.Tuple ts -> List.exists (occurs env tvar) ts
+    (try
+       Types.constr c.constr_id (List.map (expand_occurrences env tvar) c.constr_args)
+     with
+     | Occurs ->
+       (match try_expand env c with
+        | Some expanded -> expand_occurrences env tvar expanded
+        | None -> raise Occurs))
+  | Types.Arrow (t1, t2) ->
+    Types.Arrow (expand_occurrences env tvar t1, expand_occurrences env tvar t2)
+  | Types.Tuple ts -> Types.Tuple (List.map (expand_occurrences env tvar) ts)
+;;
+
+(** Check if a type variable occurs in a type. If it does not occur
+    structurally, returns [Absent]. If it does, tries to eliminate the
+    occurrence via alias expansion, returning [Absent_after_expansion]
+    with the minimally-expanded type, or [Present] if it cannot be
+    eliminated. *)
+let occurs env (tvar : Types.type_var) ty =
+  if not (occurs_check tvar ty)
+  then Absent
+  else (
+    match expand_occurrences env tvar ty with
+    | expanded -> Absent_after_expansion expanded
+    | exception Occurs -> Present)
 ;;
 
 (** Update levels of type variables for let-polymorphism.
@@ -114,15 +147,19 @@ let rec update_level env target_level ty =
 
 let unify_var env ~orig_t1 ~orig_t2 (tv : Types.type_var) t =
   assert (Env.bound_variable tv env);
-  if occurs env tv t
-  then raise (Unification_error (orig_t1, orig_t2, "Occurs check failed (infinite type)"))
-  else (
-    (try update_level env tv.level t with
-     | Scope_escape id ->
-       raise
-         (Unification_error
-            (orig_t1, orig_t2, Printf.sprintf "Type %s escapes its scope" (Ident.name id))));
-    tv.binding <- Some t)
+  let t =
+    match occurs env tv t with
+    | Present ->
+      raise (Unification_error (orig_t1, orig_t2, "Occurs check failed (infinite type)"))
+    | Absent -> t
+    | Absent_after_expansion expanded -> expanded
+  in
+  (try update_level env tv.level t with
+   | Scope_escape id ->
+     raise
+       (Unification_error
+          (orig_t1, orig_t2, Printf.sprintf "Type %s escapes its scope" (Ident.name id))));
+  tv.binding <- Some t
 ;;
 
 (** Unify two types *)
@@ -151,8 +188,7 @@ let rec unify env t1 t2 =
         (match t1, t2 with
          | Types.Var tv1, Types.Var tv2 when tv1.id = tv2.id ->
            assert (Env.bound_variable tv1 env && Env.bound_variable tv2 env)
-         | Types.Var tv, t | t, Types.Var tv ->
-           unify_var env ~orig_t1:t1 ~orig_t2:t2 tv t
+         | Types.Var tv, t | t, Types.Var tv -> unify_var env ~orig_t1:t1 ~orig_t2:t2 tv t
          | Types.Constr c1, Types.Constr c2 when Ident.equal c1.constr_id c2.constr_id ->
            assert (Env.bound_ident c1.constr_id env);
            List.iter2 (fun t1 t2 -> unify env t1 t2) c1.constr_args c2.constr_args
