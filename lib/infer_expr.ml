@@ -1,5 +1,15 @@
 (** Expression type inference *)
 
+(** Check if an expression is syntactically a function (for the restriction
+    that recursive bindings with no explicit parameters must bind a
+    function literal). *)
+let rec is_fun (e : Ast.expr) =
+  match e with
+  | Fun _ -> true
+  | Constraint (e, _) -> is_fun e.value
+  | _ -> false
+;;
+
 (** Check if an expression is a syntactic value (for value restriction) *)
 let rec is_value (e : Ast.expr) =
   match e with
@@ -103,6 +113,8 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
     in
     infer_expr env e2
   | Let_rec (name, params, e1, e2) ->
+    if params = [] && not (is_fun e1.value)
+    then raise (Infer_error.type_error e1.loc "Recursive definitions must be functions");
     let tv = Env.fresh_var env in
     let rec_info, inner_env =
       Env.add_value { value_ident = name; value_scheme = Types.mono tv } env
@@ -110,9 +122,7 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
     let inner_env = Env.enter_level inner_env in
     let e1_ty = infer_fun inner_env params e1 in
     unify_expr inner_env loc tv e1_ty;
-    let gen_scheme =
-      if params <> [] || is_value e1.value then Unify.generalize env tv else Types.mono tv
-    in
+    let gen_scheme = Unify.generalize env tv in
     let env =
       Env.set_value { value_ident = rec_info.value_ident; value_scheme = gen_scheme } env
     in

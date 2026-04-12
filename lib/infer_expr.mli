@@ -1,5 +1,9 @@
 (** Expression type inference *)
 
+(** Check if an expression is syntactically a function literal (for the
+    restriction that recursive bindings must bind a function). *)
+val is_fun : Ast.expr -> bool
+
 (** Check if an expression is a syntactic value (for value restriction) *)
 val is_value : Ast.expr -> bool
 

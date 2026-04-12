@@ -294,6 +294,65 @@ val rec fib = fun n ->
     fib : int -> int |}]
 ;;
 
+let%expect_test "expression-level let rec" =
+  type_check_and_show
+    {|
+type 'a list = Nil | Cons of 'a * 'a list
+
+val _ =
+  let rec length lst =
+    match lst with
+    | Nil -> 0
+    | Cons (_, xs) -> 1 + length xs
+    end
+  in
+  length (Cons (1, Cons (2, Nil)))
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    Nil : 'a list
+    Cons : 'a * 'a list -> 'a list
+    _ : int |}]
+;;
+
+let%expect_test "expression-level let rec non-function" =
+  type_check_and_show {|
+val _ =
+  let rec x = 42 in
+  x
+|};
+  [%expect
+    {|
+    Type error at line 3, col 14: Recursive definitions must be functions |}]
+;;
+
+let%expect_test "top-level val rec non-function" =
+  type_check_and_show {|
+val rec x = 42
+|};
+  [%expect
+    {|
+    Type error at line 2, col 12: Recursive definitions must be functions |}]
+;;
+
+let%expect_test "top-level val rec non-function non-value" =
+  type_check_and_show {|
+val id = fun x -> x
+val rec f = id id
+|};
+  [%expect {| Type error at line 3, col 12: Recursive definitions must be functions |}]
+;;
+
+let%expect_test "top-level val rec with type-annotated function body" =
+  type_check_and_show {|
+val rec f = (fun x -> f x : int -> int)
+|};
+  [%expect {|
+    Type-checking succeeded
+    f : int -> int |}]
+;;
+
 (*Test binary operators *)
 let%expect_test "arithmetic operators" =
   type_check_and_show "val add = fun x -> fun y -> x + y";
@@ -390,6 +449,55 @@ val rec sum_tree = fun t ->
     sum_tree : int tree -> int |}]
 ;;
 
+let%expect_test "many type variables" =
+  type_check_and_show
+    {|
+val f a b c d e g h i j k l m n o p q r s t u v w x y z extra = a
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    f : 'a -> 'b -> 'c -> 'd -> 'e -> 'f -> 'g -> 'h -> 'i -> 'j -> 'k -> 'l -> 'm -> 'n -> 'o -> 'p -> 'q -> 'r -> 's -> 't -> 'u -> 'v -> 'w -> 'x -> 'y -> 'z -> 'a |}]
+;;
+
+let%expect_test "more than 26 type variables" =
+  type_check_and_show
+    {|
+val f a b c d e g h i j k l m n o p q r s t u v w x y z aa bb = (a, bb)
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    f : 'a -> 'b -> 'c -> 'd -> 'e -> 'f -> 'g -> 'h -> 'i -> 'j -> 'k -> 'l -> 'm -> 'n -> 'o -> 'p -> 'q -> 'r -> 's -> 't -> 'u -> 'v -> 'w -> 'x -> 'y -> 'z -> 'a1 -> 'a * 'a1 |}]
+;;
+
+let%expect_test "multi-param type constructor" =
+  type_check_and_show {|
+type ('a, 'b) pair = Pair of 'a * 'b
+
+val p = Pair (1, true)
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    Pair : 'a * 'b -> ('a, 'b) pair
+    p : (int, bool) pair |}]
+;;
+
+let%expect_test "complex multi-param type args" =
+  type_check_and_show
+    {|
+type ('a, 'b) pair = Pair of 'a * 'b
+
+val f = fun x -> Pair ((fun y -> y), (1, 2))
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    Pair : 'a * 'b -> ('a, 'b) pair
+    f : 'a -> (('b -> 'b), (int * int)) pair |}]
+;;
+
 (*Test type errors *)
 let%expect_test "type error: applying non-function" =
   type_check_and_show "val _ = let x = 42 in x x";
@@ -412,6 +520,24 @@ let%expect_test "type error: infinite type" =
   [%expect {| Type error at line 1, col 21: Occurs check failed (infinite type) |}]
 ;;
 
+let%expect_test "type error: occurs check in let expression" =
+  type_check_and_show {|
+val _ = let f x = x x in f
+|};
+  [%expect {| Type error at line 2, col 18: Occurs check failed (infinite type) |}]
+;;
+
+let%expect_test "type error: occurs check through variant type" =
+  type_check_and_show
+    {|
+type 'a list = Nil | Cons of 'a * 'a list
+
+val f x = Cons (x, x)
+|};
+  [%expect
+    {| Type error at line 4, col 10: Occurs check failed (infinite type): Cannot unify 'a list with 'a |}]
+;;
+
 let%expect_test "type error: undefined variable" =
   type_check_and_show "val _ = foo";
   [%expect {| Type error at line 1, col 8: Undefined variable: foo |}]
@@ -422,7 +548,7 @@ let%expect_test "type error: constructor not defined" =
   [%expect {| Type error at line 1, col 8: Undefined constructor: Some |}]
 ;;
 
-let%expect_test "type error: wrong constructor arity" =
+let%expect_test "type error: constructor with tuple argument" =
   type_check_and_show {|
 type 'a option = None | Some of 'a
 val x = Some (1, 2)
@@ -436,6 +562,33 @@ val x = Some (1, 2)
     x : (int * int) option |}]
 ;;
 
+let%expect_test "type error: constructor requires argument" =
+  type_check_and_show {|
+type 'a option = None | Some of 'a
+
+val f = Some
+|};
+  [%expect {| Type error at line 4, col 8: Constructor Some requires an argument |}]
+;;
+
+let%expect_test "type error: nullary constructor given argument" =
+  type_check_and_show {|
+type t = A | B
+
+val _ = A 1
+|};
+  [%expect {| Type error at line 4, col 8: Constructor A does not take an argument |}]
+;;
+
+let%expect_test "type error: nullary constructor given argument (parameterised)" =
+  type_check_and_show {|
+type 'a list = Nil | Cons of 'a * 'a list
+
+val _ = Nil 42
+|};
+  [%expect {| Type error at line 4, col 8: Constructor Nil does not take an argument |}]
+;;
+
 let%expect_test "type error: pattern type mismatch" =
   type_check_and_show {|
 val x = match 42 with
@@ -445,6 +598,100 @@ val x = match 42 with
 |};
   [%expect
     {| Type error at line 3, col 4: Pattern type bool doesn't match scrutinee type int |}]
+;;
+
+let%expect_test "type error: pattern type mismatch in constructor" =
+  type_check_and_show
+    {|
+type 'a option = None | Some of 'a
+
+val _ = match Some 1 with | Some true -> 0 | _ -> 1 end
+|};
+  [%expect
+    {| Type error at line 4, col 28: Pattern type bool option doesn't match scrutinee type int option |}]
+;;
+
+let%expect_test "type error: pattern type mismatch in list constructor" =
+  type_check_and_show
+    {|
+type 'a list = Nil | Cons of 'a * 'a list
+
+val _ = match Cons (1, Nil) with | Cons (true, _) -> 0 | _ -> 1 end
+|};
+  [%expect
+    {| Type error at line 4, col 35: Pattern type bool list doesn't match scrutinee type int list |}]
+;;
+
+let%expect_test "type error: constructor pattern arg mismatch" =
+  type_check_and_show
+    {|
+type t = Foo of int
+
+val _ = match Foo 1 with | Foo true -> 0 end
+|};
+  [%expect {| Type error at line 4, col 27: Type mismatch |}]
+;;
+
+let%expect_test "type error: undefined constructor in pattern" =
+  type_check_and_show {|
+val _ = match 42 with | Foo -> 0 end
+|};
+  [%expect {| Type error at line 2, col 24: Undefined constructor: Foo |}]
+;;
+
+let%expect_test "type error: nullary constructor given argument in pattern" =
+  type_check_and_show {|
+type t = A | B
+
+val _ = match A with | A 1 -> 0 | B -> 1 end
+|};
+  [%expect {| Type error at line 4, col 23: Constructor A does not take an argument |}]
+;;
+
+let%expect_test "type error: constructor missing argument in pattern" =
+  type_check_and_show
+    {|
+type 'a option = None | Some of 'a
+
+val _ = match Some 1 with | Some -> 0 | None -> 1 end
+|};
+  [%expect {| Type error at line 4, col 28: Constructor Some requires an argument |}]
+;;
+
+let%expect_test "type error: function argument type mismatch" =
+  type_check_and_show {|
+val f = fun (x : int) -> x
+val _ = f true
+|};
+  [%expect {| Type error at line 3, col 8: Type mismatch: Type mismatch |}]
+;;
+
+let%expect_test "type error: inline function argument type mismatch" =
+  type_check_and_show {|
+val _ = (fun (x : int) -> x) true
+|};
+  [%expect {| Type error at line 2, col 8: Type mismatch: Type mismatch |}]
+;;
+
+let%expect_test "type error: match body type mismatch" =
+  type_check_and_show {|
+val _ = match 1 with | 0 -> 1 | _ -> true end
+|};
+  [%expect {| Type error at line 2, col 37: Type mismatch: Cannot unify int with bool |}]
+;;
+
+let%expect_test "type error: pattern constraint type mismatch" =
+  type_check_and_show {|
+val _ = fun (x : int) -> (x : bool)
+|};
+  [%expect {| Type error at line 2, col 25: Type mismatch: Cannot unify int with bool |}]
+;;
+
+let%expect_test "type error: unbound type variable in type declaration" =
+  type_check_and_show {|
+type t = Foo of 'a
+|};
+  [%expect {| Type error at line 0, col 0: Unbound type variable 'a |}]
 ;;
 
 (*Test value restriction *)
@@ -474,294 +721,6 @@ val x = match pair with | (f, g) -> (f 42, g true) end
     pair : ('a -> 'a) * ('b -> 'b)
     x : int * bool |}]
 ;;
-
-(*Test examples from docs *)
-let%expect_test "complete example: option utilities" =
-  type_check_and_show
-    {|
-type 'a option = None | Some of 'a
-
-val map_option = fun f -> fun opt ->
-  match opt with
-  | None -> None
-  | Some x -> Some (f x)
-  end
-
-val get_or_else = fun default -> fun opt ->
-  match opt with
-  | None -> default
-  | Some x -> x
-  end
-
-val x = map_option (fun n -> n + 1) (Some 41)
-val y = get_or_else 0 None
-|};
-  [%expect
-    {|
-    Type-checking succeeded
-    None : 'a option
-    Some : 'a -> 'a option
-    map_option : ('a -> 'b) -> 'a option -> 'b option
-    get_or_else : 'a -> 'a option -> 'a
-    x : int option
-    y : int |}]
-;;
-
-let%expect_test "complete example: list utilities" =
-  type_check_and_show
-    {|
-type 'a list = Nil | Cons of 'a * 'a list
-
-val rec map = fun f -> fun lst ->
-  match lst with
-  | Nil -> Nil
-  | Cons (x, xs) -> Cons (f x, map f xs)
-  end
-
-val rec filter = fun pred -> fun lst ->
-  match lst with
-  | Nil -> Nil
-  | Cons (x, xs) ->
-      if pred x then Cons (x, filter pred xs)
-      else filter pred xs end
-  end
-
-val rec append = fun lst1 -> fun lst2 ->
-  match lst1 with
-  | Nil -> lst2
-  | Cons (x, xs) -> Cons (x, append xs lst2)
-  end
-|};
-  [%expect
-    {|
-    Type-checking succeeded
-    Nil : 'a list
-    Cons : 'a * 'a list -> 'a list
-    map : ('a -> 'b) -> 'a list -> 'b list
-    filter : ('a -> bool) -> 'a list -> 'a list
-    append : 'a list -> 'a list -> 'a list |}]
-;;
-
-let%expect_test "type annotation on literal" =
-  type_check_and_show "val x = (42 : int)";
-  [%expect {|
-    Type-checking succeeded
-    x : int |}]
-;;
-
-let%expect_test "type annotation on function" =
-  type_check_and_show "val id = (fun x -> x : int -> int)";
-  [%expect {|
-    Type-checking succeeded
-    id : int -> int |}]
-;;
-
-let%expect_test "type annotation error" =
-  type_check_and_show "val x = (42 : bool)";
-  [%expect {| Type error at line 1, col 8: Type mismatch: Cannot unify int with bool |}]
-;;
-
-let%expect_test "type annotation with type variable" =
-  type_check_and_show "val id = (fun x -> x : 'a -> 'a)";
-  [%expect {|
-    Type-checking succeeded
-    id : 'a -> 'a |}]
-;;
-
-let%expect_test "pattern annotation" =
-  type_check_and_show "val f = fun (x : int) -> x + 1";
-  [%expect {|
-    Type-checking succeeded
-    f : int -> int |}]
-;;
-
-let%expect_test "complete example: result type" =
-  type_check_and_show
-    {|
-type ('a, 'b) result = Ok of 'a | Error of 'b
-
-val map_result = fun f -> fun res ->
-  match res with
-  | Error e -> Error e
-  | Ok x -> Ok (f x)
-  end
-
-val bind_result = fun f -> fun res ->
-  match res with
-  | Error e -> Error e
-  | Ok x -> f x
-  end
-|};
-  [%expect
-    {|
-    Type-checking succeeded
-    Ok : 'a -> ('a, 'b) result
-    Error : 'a -> ('b, 'a) result
-    map_result : ('a -> 'b) -> ('a, 'c) result -> ('b, 'c) result
-    bind_result : ('a -> ('b, 'c) result) -> ('a, 'c) result -> ('b, 'c) result |}]
-;;
-
-(* Type alias tests *)
-
-let%expect_test "simple type alias" =
-  type_check_and_show {|
-type int_pair == int * int
-
-val p = ((1, 2) : int_pair)
-|};
-  [%expect {|
-    Type-checking succeeded
-    p : int * int |}]
-;;
-
-let%expect_test "parameterised type alias" =
-  type_check_and_show {|
-type 'a pair == 'a * 'a
-
-val p = ((1, 2) : int pair)
-|};
-  [%expect {|
-    Type-checking succeeded
-    p : int * int |}]
-;;
-
-let%expect_test "type alias for function type" =
-  type_check_and_show
-    {|
-type 'a predicate == 'a -> bool
-
-val is_zero = (fun x -> x = 0 : int predicate)
-|};
-  [%expect {|
-    Type-checking succeeded
-    is_zero : int -> bool |}]
-;;
-
-let%expect_test "type alias used in constructor type" =
-  type_check_and_show
-    {|
-type key == int
-
-type 'a assoc = Nil | Cons of (key * 'a) * 'a assoc
-
-val rec lookup = fun k -> fun lst ->
-  match lst with
-  | Nil -> 0
-  | Cons (kv, rest) ->
-    match kv with
-    | (k2, v) -> if k = k2 then v else lookup k rest end
-  end
-  end
-|};
-  [%expect
-    {|
-    Type-checking succeeded
-    Nil : 'a assoc
-    Cons : key * 'a * 'a assoc -> 'a assoc
-    lookup : int -> int assoc -> int |}]
-;;
-
-let%expect_test "type alias binds eagerly" =
-  type_check_and_show
-    {|
-type foo = A | B
-
-type bar == foo
-
-type foo = C | D
-
-val x = (A : bar)
-val y = (C : foo)
-val _ = (C : bar)
-|};
-  [%expect {| Type error at line 10, col 8: Type mismatch: Cannot unify foo with foo |}]
-;;
-
-let%expect_test "type alias is transparent" =
-  type_check_and_show
-    {|
-type int_pair == int * int
-
-val fst_int = fun (p : int_pair) ->
-  match p with
-  | (x, _) -> x
-  end
-
-val _ = fst_int (1, 2)
-|};
-  [%expect {|
-    Type-checking succeeded
-    fst_int : int_pair -> int
-    _ : int |}]
-;;
-
-(* Generalization with pattern destructuring *)
-
-let%expect_test "pattern destructuring shares generalized variables" =
-  type_check_and_show
-    {|
-type 'a list = Nil | Cons of 'a * 'a list
-
-val (a, b) = ((Nil, Nil) : 'a list * 'a list)
-val _ = (Cons (5, a), Cons (true, b))
-|};
-  [%expect
-    {|
-    Type-checking succeeded
-    Nil : 'a list
-    Cons : 'a * 'a list -> 'a list
-    a : 'a list
-    b : 'a list
-    _ : int list * bool list |}]
-;;
-
-let%expect_test "top-level pattern destructuring shares generalized variables" =
-  type_check_and_show
-    {|
-type 'a list = Nil | Cons of 'a * 'a list
-
-val (a, b) = ((Nil, Nil) : 'a list * 'a list)
-val x = Cons (5, a)
-val y = Cons (true, b)
-|};
-  [%expect
-    {|
-    Type-checking succeeded
-    Nil : 'a list
-    Cons : 'a * 'a list -> 'a list
-    a : 'a list
-    b : 'a list
-    x : int list
-    y : bool list |}]
-;;
-
-let%expect_test "expression-level pattern destructuring shares generalized variables" =
-  type_check_and_show
-    {|
-type 'a list = Nil | Cons of 'a * 'a list
-
-val _ =
-  let (a, b) = ((Nil, Nil) : 'a list * 'a list) in
-  (Cons (5, a), Cons (true, b))
-|};
-  [%expect
-    {|
-    Type-checking succeeded
-    Nil : 'a list
-    Cons : 'a * 'a list -> 'a list
-    _ : int list * bool list |}]
-;;
-
-let%expect_test "constructor without argument is an error" =
-  type_check_and_show {|
-type 'a option = None | Some of 'a
-
-val f = Some
-|};
-  [%expect {| Type error at line 4, col 8: Constructor Some requires an argument |}]
-;;
-
-(* Value restriction tests for each expression form *)
 
 let%expect_test "value restriction: variable is a value" =
   type_check_and_show {|
@@ -991,4 +950,403 @@ val (f, g) = pair
 val _ = (f 1, f true)
 |};
   [%expect {| Type error at line 5, col 14: Type mismatch: Type mismatch |}]
+;;
+
+let%expect_test "value restriction: expression let rec with non-value body" =
+  type_check_and_show {|
+val id = fun x -> x
+val _ =
+  let rec f x = f x in
+  id id
+|};
+  [%expect {|
+    Type-checking succeeded
+    id : 'a -> 'a
+    _ : 'a -> 'a |}]
+;;
+
+let%expect_test "value restriction: expression let rec with non-generalized binding" =
+  type_check_and_show
+    {|
+val id = fun x -> x
+val _ =
+  let rec f x = x in
+  let g = id id in
+  (g 1, g true)
+|};
+  [%expect {| Type error at line 6, col 8: Type mismatch: Type mismatch |}]
+;;
+
+(*Test type annotations *)
+let%expect_test "type annotation on literal" =
+  type_check_and_show "val x = (42 : int)";
+  [%expect {|
+    Type-checking succeeded
+    x : int |}]
+;;
+
+let%expect_test "type annotation on function" =
+  type_check_and_show "val id = (fun x -> x : int -> int)";
+  [%expect {|
+    Type-checking succeeded
+    id : int -> int |}]
+;;
+
+let%expect_test "type annotation error" =
+  type_check_and_show "val x = (42 : bool)";
+  [%expect {| Type error at line 1, col 8: Type mismatch: Cannot unify int with bool |}]
+;;
+
+let%expect_test "type annotation with type variable" =
+  type_check_and_show "val id = (fun x -> x : 'a -> 'a)";
+  [%expect {|
+    Type-checking succeeded
+    id : 'a -> 'a |}]
+;;
+
+let%expect_test "type annotation with unbound type variable" =
+  type_check_and_show {|
+val _ = (42 : 'a)
+|};
+  [%expect {|
+    Type-checking succeeded
+    _ : int |}]
+;;
+
+let%expect_test "type annotation with unbound type" =
+  type_check_and_show {|
+val _ = (42 : nonexistent)
+|};
+  [%expect {| Type error at line 0, col 0: Unbound type nonexistent |}]
+;;
+
+let%expect_test "pattern annotation" =
+  type_check_and_show "val f = fun (x : int) -> x + 1";
+  [%expect {|
+    Type-checking succeeded
+    f : int -> int |}]
+;;
+
+(*Test complete examples *)
+let%expect_test "complete example: option utilities" =
+  type_check_and_show
+    {|
+type 'a option = None | Some of 'a
+
+val map_option = fun f -> fun opt ->
+  match opt with
+  | None -> None
+  | Some x -> Some (f x)
+  end
+
+val get_or_else = fun default -> fun opt ->
+  match opt with
+  | None -> default
+  | Some x -> x
+  end
+
+val x = map_option (fun n -> n + 1) (Some 41)
+val y = get_or_else 0 None
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    None : 'a option
+    Some : 'a -> 'a option
+    map_option : ('a -> 'b) -> 'a option -> 'b option
+    get_or_else : 'a -> 'a option -> 'a
+    x : int option
+    y : int |}]
+;;
+
+let%expect_test "complete example: list utilities" =
+  type_check_and_show
+    {|
+type 'a list = Nil | Cons of 'a * 'a list
+
+val rec map = fun f -> fun lst ->
+  match lst with
+  | Nil -> Nil
+  | Cons (x, xs) -> Cons (f x, map f xs)
+  end
+
+val rec filter = fun pred -> fun lst ->
+  match lst with
+  | Nil -> Nil
+  | Cons (x, xs) ->
+      if pred x then Cons (x, filter pred xs)
+      else filter pred xs end
+  end
+
+val rec append = fun lst1 -> fun lst2 ->
+  match lst1 with
+  | Nil -> lst2
+  | Cons (x, xs) -> Cons (x, append xs lst2)
+  end
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    Nil : 'a list
+    Cons : 'a * 'a list -> 'a list
+    map : ('a -> 'b) -> 'a list -> 'b list
+    filter : ('a -> bool) -> 'a list -> 'a list
+    append : 'a list -> 'a list -> 'a list |}]
+;;
+
+let%expect_test "complete example: result type" =
+  type_check_and_show
+    {|
+type ('a, 'b) result = Ok of 'a | Error of 'b
+
+val map_result = fun f -> fun res ->
+  match res with
+  | Error e -> Error e
+  | Ok x -> Ok (f x)
+  end
+
+val bind_result = fun f -> fun res ->
+  match res with
+  | Error e -> Error e
+  | Ok x -> f x
+  end
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    Ok : 'a -> ('a, 'b) result
+    Error : 'a -> ('b, 'a) result
+    map_result : ('a -> 'b) -> ('a, 'c) result -> ('b, 'c) result
+    bind_result : ('a -> ('b, 'c) result) -> ('a, 'c) result -> ('b, 'c) result |}]
+;;
+
+(* Type alias tests *)
+
+let%expect_test "simple type alias" =
+  type_check_and_show {|
+type int_pair == int * int
+
+val p = ((1, 2) : int_pair)
+|};
+  [%expect {|
+    Type-checking succeeded
+    p : int * int |}]
+;;
+
+let%expect_test "parameterised type alias" =
+  type_check_and_show {|
+type 'a pair == 'a * 'a
+
+val p = ((1, 2) : int pair)
+|};
+  [%expect {|
+    Type-checking succeeded
+    p : int * int |}]
+;;
+
+let%expect_test "type alias for function type" =
+  type_check_and_show
+    {|
+type 'a predicate == 'a -> bool
+
+val is_zero = (fun x -> x = 0 : int predicate)
+|};
+  [%expect {|
+    Type-checking succeeded
+    is_zero : int -> bool |}]
+;;
+
+let%expect_test "type alias used in constructor type" =
+  type_check_and_show
+    {|
+type key == int
+
+type 'a assoc = Nil | Cons of (key * 'a) * 'a assoc
+
+val rec lookup = fun k -> fun lst ->
+  match lst with
+  | Nil -> 0
+  | Cons (kv, rest) ->
+    match kv with
+    | (k2, v) -> if k = k2 then v else lookup k rest end
+  end
+  end
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    Nil : 'a assoc
+    Cons : key * 'a * 'a assoc -> 'a assoc
+    lookup : int -> int assoc -> int |}]
+;;
+
+let%expect_test "type alias binds eagerly" =
+  type_check_and_show
+    {|
+type foo = A | B
+
+type bar == foo
+
+type foo = C | D
+
+val x = (A : bar)
+val y = (C : foo)
+val _ = (C : bar)
+|};
+  [%expect {| Type error at line 10, col 8: Type mismatch: Cannot unify foo with foo |}]
+;;
+
+let%expect_test "type alias is transparent" =
+  type_check_and_show
+    {|
+type int_pair == int * int
+
+val fst_int = fun (p : int_pair) ->
+  match p with
+  | (x, _) -> x
+  end
+
+val _ = fst_int (1, 2)
+|};
+  [%expect {|
+    Type-checking succeeded
+    fst_int : int_pair -> int
+    _ : int |}]
+;;
+
+let%expect_test "alias unification with expansion" =
+  type_check_and_show {|
+type t == int
+
+val f = fun (x : t) -> x + 1
+|};
+  [%expect {|
+    Type-checking succeeded
+    f : t -> int |}]
+;;
+
+let%expect_test "unify alias with concrete type" =
+  type_check_and_show {|
+type t == int
+
+val _ = (1 : t)
+|};
+  [%expect {|
+    Type-checking succeeded
+    _ : int |}]
+;;
+
+let%expect_test "occurs check through phantom alias succeeds" =
+  type_check_and_show
+    {|
+type 'a phantom == int
+type 'a pair = Pair of 'a * 'a phantom
+
+val f x = Pair (x, x)
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    Pair : 'a * 'a phantom -> 'a pair
+    f : int -> int pair |}]
+;;
+
+let%expect_test "occurs check through nested phantom alias succeeds" =
+  type_check_and_show
+    {|
+type 'a phantom == int
+type 'a list = Nil | Cons of 'a * 'a list
+type 'a triple = Triple of 'a * 'a list * 'a phantom
+
+val f x = Triple (x, Cons (x, Nil), x)
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    Nil : 'a list
+    Cons : 'a * 'a list -> 'a list
+    Triple : 'a * 'a list * 'a phantom -> 'a triple
+    f : int -> int triple |}]
+;;
+
+(* Generalization with pattern destructuring *)
+
+let%expect_test "pattern destructuring shares generalized variables" =
+  type_check_and_show
+    {|
+type 'a list = Nil | Cons of 'a * 'a list
+
+val (a, b) = ((Nil, Nil) : 'a list * 'a list)
+val _ = (Cons (5, a), Cons (true, b))
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    Nil : 'a list
+    Cons : 'a * 'a list -> 'a list
+    a : 'a list
+    b : 'a list
+    _ : int list * bool list |}]
+;;
+
+let%expect_test "top-level pattern destructuring shares generalized variables" =
+  type_check_and_show
+    {|
+type 'a list = Nil | Cons of 'a * 'a list
+
+val (a, b) = ((Nil, Nil) : 'a list * 'a list)
+val x = Cons (5, a)
+val y = Cons (true, b)
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    Nil : 'a list
+    Cons : 'a * 'a list -> 'a list
+    a : 'a list
+    b : 'a list
+    x : int list
+    y : bool list |}]
+;;
+
+let%expect_test "expression-level pattern destructuring shares generalized variables" =
+  type_check_and_show
+    {|
+type 'a list = Nil | Cons of 'a * 'a list
+
+val _ =
+  let (a, b) = ((Nil, Nil) : 'a list * 'a list) in
+  (Cons (5, a), Cons (true, b))
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    Nil : 'a list
+    Cons : 'a * 'a list -> 'a list
+    _ : int list * bool list |}]
+;;
+
+let%expect_test "let expression with non-value pattern destructuring" =
+  type_check_and_show
+    {|
+val id = fun x -> x
+val _ =
+  let (a, b) = (id id, id id) in
+  (a 1, b true)
+|};
+  [%expect {|
+    Type-checking succeeded
+    id : 'a -> 'a
+    _ : int * bool |}]
+;;
+
+(* Identifier tests *)
+
+let%expect_test "underscore in identifier" =
+  type_check_and_show {|
+val _foo = 42
+|};
+  [%expect {|
+    Type-checking succeeded
+    _foo : int |}]
 ;;

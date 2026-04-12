@@ -4,7 +4,7 @@
 type 'a t =
   { name : string
   ; stamp : int
-  ; scope : int
+  ; scope : Level.t
   ; namespace : 'a
   }
 [@@deriving sexp, compare]
@@ -25,19 +25,19 @@ type constructor_ident = constructor_namespace t [@@deriving sexp, compare]
 val reset_counters : unit -> unit
 
 (** Create a fresh value identifier *)
-val create_value : scope:int -> string -> value_ident
+val create_value : scope:Level.t -> string -> value_ident
 
 (** Create a fresh type identifier *)
-val create_type : scope:int -> string -> type_ident
+val create_type : scope:Level.t -> string -> type_ident
 
 (** Create a fresh constructor identifier *)
-val create_constructor : scope:int -> string -> constructor_ident
+val create_constructor : scope:Level.t -> string -> constructor_ident
 
 (** Get the name of an identifier *)
 val name : 'a t -> string
 
 (** Get the scope of an identifier *)
-val scope : 'a t -> int
+val scope : 'a t -> Level.t
 
 (** Compare identifiers by stamp *)
 val equal : 'a t -> 'b t -> bool

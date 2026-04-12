@@ -13,28 +13,29 @@ Rox is a toy ML language with Hindley-Milner type inference, designed for experi
 ```
 rox/
 ├── lib/                    Core type-checker library
+│   ├── level.ml(i)         Abstract Level.t for let-polymorphism and scope
 │   ├── ident.ml(i)         Identifier system with unique stamps and Ident.Map
 │   ├── ast.ml(i)           Abstract syntax tree
 │   ├── types.ml(i)         Internal type representation (ty, scheme, fresh_var, repr)
-│   ├── print.ml(i)         Type pretty-printing (string_of_ty)
+│   ├── print.ml(i)         Type pretty-printing (string_of_ty, string_of_ty_pair)
+│   ├── env.ml(i)           Typing environment (values, types, constructors)
 │   ├── unify.ml(i)         Unification, generalization, instantiation
-│   ├── type_env.ml(i)      Type environment (values, types, constructors)
 │   ├── predef.ml(i)        Built-in types and operators (initial_env)
 │   ├── infer_error.ml(i)   Type_error exception
 │   ├── infer_type_expr.ml(i)  Type expression → internal type conversion
 │   ├── infer_pattern.ml(i) Pattern type inference
-│   ├── infer_expr.ml(i)    Expression type inference
+│   ├── infer_expr.ml(i)    Expression type inference (is_fun, is_value)
 │   ├── infer_type_decl.ml(i)  Type declaration processing
-│   ├── infer_program.ml(i) Top-level program inference
+│   ├── infer_program.ml(i) Top-level program inference (extend_env_from_string)
 │   ├── lexer.mll + .mli    Lexer (ocamllex)
 │   └── parser.mly          Parser (Menhir, conflict-free with --strict)
 ├── bin/
 │   └── main.ml             CLI entry point
 ├── test/
-│   ├── test_lexer.ml       Lexer tests
-│   ├── test_parser.ml      Parser tests
-│   ├── test_unify.ml       Unification tests
-│   └── test_infer.ml       Type inference tests
+│   ├── test_lexer.ml(i)    Lexer tests
+│   ├── test_parser.ml(i)   Parser tests
+│   ├── test_unify.ml(i)    Unification tests
+│   └── test_infer.ml(i)    Type inference tests
 └── docs/
     └── syntax.md           Language specification (needs updating)
 ```
@@ -75,33 +76,36 @@ type constructor_ident = constructor_namespace Ident.t
 ```
 Compare by stamp (`Ident.equal`), look up by name (`Type_env.lookup_value` etc.). `Ident.Map` provides stamp-keyed maps with name-based lookup via `find_by_name`.
 
-### Type Variables and Levels (`types.ml`, `unify.ml`)
+### Type Variables and Levels (`level.ml`, `types.ml`, `unify.ml`)
 
 Mutable type variables with level-based let-polymorphism:
 ```ocaml
-type type_var = { id : int; mutable binding : ty option; mutable level : int }
+type type_var = { id : int; mutable binding : ty option; mutable level : Level.t }
 type univar = { uid : int; mutable subst : ty option }
 ```
+- `Level.t` is abstract (`zero`, `succ`, `<=`, `>`) so levels cannot be arithmetic-abused — same type used for `Ident.scope`
 - `Var` = unification variable (mutable), `Univar` = universal/generalized variable (rigid)
-- `enter_level` / `exit_level` bracket let-bound expression inference
+- `Env.enter_level` brackets let-bound expression inference
 - `generalize` replaces `Var` with `Univar` via binding (mark-based, no duplicate removal)
 - `instantiate` uses mutable `subst` field on `Univar` (avoids association lists, preserves sharing)
+- `Unify.update_level` returns a (possibly expanded) `ty` so alias expansion that resolves a scope escape becomes the binding
 
 ### Type Representation
 
 ```ocaml
-type ty = Var of type_var | Univar of univar | Constr of Ident.type_ident * ty list | Arrow of ty * ty | Tuple of ty list
+type ty = Var of type_var | Univar of univar | Constr of constr | Arrow of ty * ty | Tuple of ty list
 ```
-- `Constr` combines type constructors and type application: `Constr (int_id, [])` for `int`, `Constr (list_id, [ty])` for `'a list`
+- `Constr` is a record with `constr_id`, `constr_args`, and a mutable `expansion` cache for alias heads
+- `Constr` combines type constructors and type application: `Types.constr int_id []` for `int`, `Types.constr list_id [ty]` for `'a list`
 - Operators are desugared to applications in the parser — no `Binop` in the AST
 
 ### Print-time Variable Naming (`print.ml`)
 
-`string_of_ty` assigns `'a`, `'b`, ... names at print time based on left-to-right first occurrence. Internal type variable IDs are not used for display.
+`string_of_ty` assigns `'a`, `'b`, ..., `'z`, `'a1`, `'b1`, ... names at print time based on left-to-right first occurrence. Internal type variable IDs are not used for display. `string_of_ty_pair` prints two types with a shared naming environment so the same variable always renders the same way.
 
-### Type Environment (`type_env.ml`)
+### Typing Environment (`env.ml`)
 
-Three namespaces (values, types, constructors) using `Ident.Map`. A `user_bindings` list tracks declaration-order bindings for display. `lookup_value`/`lookup_type`/`lookup_constructor` search by name.
+Three namespaces (values, types, constructors) using `Ident.Map`. A `user_bindings` list tracks declaration-order bindings for display. `lookup_value`/`lookup_type`/`lookup_constructor` search by name. `Infer_program.extend_env_from_string` parses a source snippet and returns an extended env — use it in tests instead of building environments by hand.
 
 ### Inference Module Structure
 

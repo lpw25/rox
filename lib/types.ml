@@ -6,7 +6,7 @@
 type type_var =
   { id : int (** Unique identifier *)
   ; mutable binding : ty option (** Unification state *)
-  ; mutable level : int (** For let-polymorphism *)
+  ; mutable level : Level.t (** For let-polymorphism *)
   }
 
 (** Universal (generalized) type variables *)
@@ -49,12 +49,15 @@ let type_var_counter = ref 0
 (** Reset the type variable counter (for testing) *)
 let reset_type_var_counter () = type_var_counter := 0
 
-(** Create a fresh type variable at the given level *)
-let fresh_var level =
+(** Create a fresh type variable record at the given level *)
+let fresh_type_var level =
   let id = !type_var_counter in
   incr type_var_counter;
-  Var { id; binding = None; level }
+  { id; binding = None; level }
 ;;
+
+(** Create a fresh type variable at the given level *)
+let fresh_var level = Var (fresh_type_var level)
 
 (** Create a polymorphic type scheme *)
 let poly quantified body = { quantified; body }

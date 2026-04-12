@@ -123,26 +123,44 @@ let occurs env (tvar : Types.type_var) ty =
 
 (** Update levels of type variables for let-polymorphism.
     Also checks that type constructor identifiers do not escape their scope.
-    If a scope escape is found under a type alias, tries expanding. *)
-let rec update_level env target_level ty =
-  let ty = Types.repr ty in
-  match ty with
-  | Types.Var tvar when tvar.level > target_level -> tvar.level <- target_level
-  | Types.Var _ -> ()
-  | Types.Univar _ -> ()
-  | Types.Constr c ->
-    (try
-       if Ident.scope c.constr_id > target_level then raise (Scope_escape c.constr_id);
-       List.iter (update_level env target_level) c.constr_args
-     with
-     | Scope_escape _ as exn ->
-       (match try_expand env c with
-        | Some expanded -> update_level env target_level expanded
-        | None -> raise exn))
-  | Types.Arrow (t1, t2) ->
-    update_level env target_level t1;
-    update_level env target_level t2
-  | Types.Tuple ts -> List.iter (update_level env target_level) ts
+    If a scope escape is found under a type alias, expands the alias and
+    returns the expanded type so the caller can use it as the binding. *)
+let update_level env (tvar : Types.type_var) ty =
+  let rec loop target_level ty =
+    let ty = Types.repr ty in
+    match ty with
+    | Types.Var tv when Level.(tv.level > target_level) ->
+      tv.level <- target_level;
+      ty
+    | Types.Var _ -> ty
+    | Types.Univar _ -> ty
+    | Types.Constr c ->
+      (try
+         if Level.(Ident.scope c.constr_id > target_level)
+         then raise (Scope_escape c.constr_id);
+         let new_args = loop_list target_level c.constr_args in
+         if new_args == c.constr_args then ty else Types.constr c.constr_id new_args
+       with
+       | Scope_escape _ as exn ->
+         (match try_expand env c with
+          | Some expanded -> loop target_level expanded
+          | None -> raise exn))
+    | Types.Arrow (t1, t2) ->
+      let t1' = loop target_level t1 in
+      let t2' = loop target_level t2 in
+      if t1' == t1 && t2' == t2 then ty else Types.Arrow (t1', t2')
+    | Types.Tuple ts ->
+      let ts' = loop_list target_level ts in
+      if ts' == ts then ty else Types.Tuple ts'
+  and loop_list target_level tyl =
+    match tyl with
+    | [] -> []
+    | ty :: tys ->
+      let ty' = loop target_level ty in
+      let tys' = loop_list target_level tys in
+      if ty' == ty && tys' == tys then tyl else ty' :: tys'
+  in
+  loop tvar.level ty
 ;;
 
 let unify_var env ~orig_t1 ~orig_t2 (tv : Types.type_var) t =
@@ -154,11 +172,13 @@ let unify_var env ~orig_t1 ~orig_t2 (tv : Types.type_var) t =
     | Absent -> t
     | Absent_after_expansion expanded -> expanded
   in
-  (try update_level env tv.level t with
-   | Scope_escape id ->
-     raise
-       (Unification_error
-          (orig_t1, orig_t2, Printf.sprintf "Type %s escapes its scope" (Ident.name id))));
+  let t =
+    try update_level env tv t with
+    | Scope_escape id ->
+      raise
+        (Unification_error
+           (orig_t1, orig_t2, Printf.sprintf "Type %s escapes its scope" (Ident.name id)))
+  in
   tv.binding <- Some t
 ;;
 
@@ -267,3 +287,17 @@ let instantiate_constructor env (con_info : Ident.constructor_ident Env.construc
     List.iter (fun (uv : Types.univar) -> uv.subst <- None) type_info.type_params;
     fresh_arg, fresh_result)
 ;;
+
+module For_testing = struct
+  exception Scope_escape = Scope_escape
+
+  type nonrec occurs_result = occurs_result =
+    | Absent
+    | Absent_after_expansion of Types.ty
+    | Present
+
+  let copy = copy
+  let expand_head = expand_head
+  let occurs = occurs
+  let update_level = update_level
+end

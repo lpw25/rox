@@ -41,7 +41,7 @@ module String_map = Map.Make (String)
 
 (** Environment mapping identifiers to type schemes *)
 type t =
-  { level : int (** Current level for let-polymorphism *)
+  { level : Level.t (** Current level for let-polymorphism *)
   ; values : Ident.value_ident value_info Ident.Map.t
   ; values_by_name : Ident.value_ident value_info String_map.t
   ; types : Ident.type_ident type_info Ident.Map.t
@@ -54,7 +54,7 @@ type t =
 
 (** Empty environment *)
 let empty =
-  { level = 0
+  { level = Level.zero
   ; values = Ident.Map.empty
   ; values_by_name = String_map.empty
   ; types = Ident.Map.empty
@@ -66,7 +66,10 @@ let empty =
 ;;
 
 (** Create an environment with level incremented by one *)
-let enter_level env = { env with level = env.level + 1 }
+let enter_level env = { env with level = Level.succ env.level }
+
+(** Create a fresh type variable record at the environment's current level *)
+let fresh_type_var env = Types.fresh_type_var env.level
 
 (** Create a fresh type variable at the environment's current level *)
 let fresh_var env = Types.fresh_var env.level
@@ -74,14 +77,14 @@ let fresh_var env = Types.fresh_var env.level
 (** Check if a unification variable is bound by this environment
     (i.e. its level is at or below the environment's level,
     meaning it should NOT be generalized). *)
-let bound_variable (tvar : Types.type_var) env = tvar.level <= env.level
+let bound_variable (tvar : Types.type_var) env = Level.(tvar.level <= env.level)
 
 (** Check if an identifier's scope is bound by this environment *)
-let bound_ident id env = Ident.scope id <= env.level
+let bound_ident id env = Level.(Ident.scope id <= env.level)
 
 (** Add a value binding, creating a fresh identifier. Returns the resolved info and updated env. *)
 let add_value (info : string value_info) env =
-  let scope = env.level + 1 in
+  let scope = Level.succ env.level in
   let ident = Ident.create_value ~scope info.value_ident in
   let resolved = { value_ident = ident; value_scheme = info.value_scheme } in
   let env =
@@ -104,7 +107,7 @@ let set_value (info : Ident.value_ident value_info) env =
 
 (** Add a type definition, creating a fresh identifier. Returns the resolved info and updated env. *)
 let add_type (info : string type_info) env =
-  let scope = env.level + 1 in
+  let scope = Level.succ env.level in
   let ident = Ident.create_type ~scope info.type_ident in
   let resolved =
     { type_ident = ident; type_params = info.type_params; type_kind = info.type_kind }
@@ -133,7 +136,7 @@ let set_type_kind ident type_params kind env =
 
 (** Add a constructor, creating a fresh identifier. Returns the resolved info and updated env. *)
 let add_constructor (info : string constructor_info) env =
-  let scope = env.level + 1 in
+  let scope = Level.succ env.level in
   let ident = Ident.create_constructor ~scope info.con_ident in
   let resolved =
     { con_ident = ident; con_arg = info.con_arg; con_result = info.con_result }

@@ -36,6 +36,9 @@ val empty : t
 (** Create an environment with level incremented by one *)
 val enter_level : t -> t
 
+(** Create a fresh type variable record at the environment's current level *)
+val fresh_type_var : t -> Types.type_var
+
 (** Create a fresh type variable at the environment's current level *)
 val fresh_var : t -> Types.ty
 

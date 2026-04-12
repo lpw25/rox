@@ -17,3 +17,31 @@ val instantiate_constructor
   :  Env.t
   -> Ident.constructor_ident Env.constructor_info
   -> Types.ty option * Types.ty
+
+(** Exposed for unit testing *)
+module For_testing : sig
+  exception Scope_escape of Ident.type_ident
+
+  (** Result of the occurs check. *)
+  type occurs_result =
+    | Absent
+    | Absent_after_expansion of Types.ty
+    | Present
+
+  (** Copy a type, replacing Univar nodes where subst is set.
+      Preserves physical sharing where possible. *)
+  val copy : Types.ty -> Types.ty
+
+  (** Expand a type if it is an alias Constr, recursively. *)
+  val expand_head : Env.t -> Types.ty -> Types.ty
+
+  (** Check if a type variable occurs in a type. Returns the expanded
+      type when alias expansion was needed to eliminate the occurrence. *)
+  val occurs : Env.t -> Types.type_var -> Types.ty -> occurs_result
+
+  (** Update levels of type variables for let-polymorphism.
+      Returns the type (possibly with aliases expanded to resolve scope
+      escapes). Raises Scope_escape if a type constructor escapes its
+      scope and cannot be resolved by expansion. *)
+  val update_level : Env.t -> Types.type_var -> Types.ty -> Types.ty
+end

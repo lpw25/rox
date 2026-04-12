@@ -60,7 +60,7 @@ let%expect_test "type variables" =
 
 (* Test keywords *)
 let%expect_test "keywords" =
-  tokenize_and_show "let rec in fun match with type if then else true false val end";
+  tokenize_and_show "let rec in fun match with type if then else of true false val end";
   [%expect
     {|
     LET
@@ -73,6 +73,7 @@ let%expect_test "keywords" =
     IF
     THEN
     ELSE
+    OF
     TRUE
     FALSE
     VAL
@@ -150,14 +151,17 @@ let%expect_test "logical operators" =
 
 (* Test delimiters *)
 let%expect_test "delimiters" =
-  tokenize_and_show "( ) , | -> *";
-  [%expect {|
+  tokenize_and_show "( ) , | -> * : ==";
+  [%expect
+    {|
     LPAREN
     RPAREN
     COMMA
     BAR
     ARROW
     TIMES
+    COLON
+    EQUALEQUAL
     EOF |}]
 ;;
 

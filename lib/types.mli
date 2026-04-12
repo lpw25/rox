@@ -4,7 +4,7 @@
 type type_var =
   { id : int
   ; mutable binding : ty option
-  ; mutable level : int
+  ; mutable level : Level.t
   }
 
 (** Universal (generalized) type variables *)
@@ -51,8 +51,11 @@ val mono : ty -> scheme
 (** Create a fresh universal variable *)
 val fresh_univar : unit -> univar
 
+(** Create a fresh type variable record at the given level *)
+val fresh_type_var : Level.t -> type_var
+
 (** Create a fresh type variable at the given level *)
-val fresh_var : int -> ty
+val fresh_var : Level.t -> ty
 
 (** Follow type variable bindings to the representative *)
 val repr : ty -> ty

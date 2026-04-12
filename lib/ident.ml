@@ -6,7 +6,7 @@
 type 'a t =
   { name : string (** Original name from source *)
   ; stamp : int (** Unique stamp *)
-  ; scope : int (** Scope level (environment level at definition time) *)
+  ; scope : Level.t (** Scope level (environment level at definition time) *)
   ; namespace : 'a (** Phantom type for namespace *)
   }
 [@@deriving sexp, compare]
