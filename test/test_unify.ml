@@ -751,23 +751,21 @@ let%expect_test "update_level: walks through tuple" =
 
 let%expect_test "expand_head: non-alias is unchanged" =
   let ty = Types.constr int_id [] in
-  let result = Unify.For_testing.expand_head test_env ty in
+  let result = Unify.expand_head test_env ty in
   Printf.printf "same: %b\n" (result == ty);
   [%expect {| same: true |}]
 ;;
 
 let%expect_test "expand_head: alias is expanded" =
   let alias_env = extend test_env "type t == int" in
-  let result =
-    Unify.For_testing.expand_head alias_env (Types.constr (type_id "t" alias_env) [])
-  in
+  let result = Unify.expand_head alias_env (Types.constr (type_id "t" alias_env) []) in
   Printf.printf "result = %s\n" (Print.string_of_ty result);
   [%expect {| result = int |}]
 ;;
 
 let%expect_test "expand_head: non-constr is unchanged" =
   let ty = Types.Arrow (Types.constr int_id [], Types.constr bool_id []) in
-  let result = Unify.For_testing.expand_head test_env ty in
+  let result = Unify.expand_head test_env ty in
   Printf.printf "same: %b\n" (result == ty);
   [%expect {| same: true |}]
 ;;

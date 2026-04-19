@@ -37,6 +37,7 @@ let process_declaration env decl =
        let can_generalize = Infer_expr.is_value val_body.value in
        let pat_ty, bindings = Infer_pattern.infer_pattern inner_env val_pat in
        Infer_expr.unify_expr inner_env val_pat.loc pat_ty expr_ty;
+       Exhaustive.check inner_env val_pat.loc pat_ty [ val_pat ];
        (* Generalize the expression type once — all pattern binding
           types share the same univars via unification. *)
        let expr_scheme =

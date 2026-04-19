@@ -28,18 +28,25 @@ let rec copy ty =
     if List.for_all2 ( == ) ts ts_copy then ty else Types.Tuple ts_copy
 ;;
 
+(** Substitute each univar in [params] with the corresponding type in
+    [args], returning a freshly-built copy of [body]. *)
+let substitute params args body =
+  if params = []
+  then body
+  else (
+    List.iter2 (fun (uv : Types.univar) arg -> uv.subst <- Some arg) params args;
+    let result = copy body in
+    List.iter (fun (uv : Types.univar) -> uv.subst <- None) params;
+    result)
+;;
+
 (** Expand a type alias. Substitutes the constr_args for the type_params
     in the alias body, caching the result in the expansion field. *)
 let expand_alias (c : Types.constr) (type_params : Types.univar list) (body : Types.ty) =
   match c.expansion with
   | Some ty -> ty
   | None ->
-    List.iter2
-      (fun (uv : Types.univar) arg -> uv.subst <- Some arg)
-      type_params
-      c.constr_args;
-    let result = copy body in
-    List.iter (fun (uv : Types.univar) -> uv.subst <- None) type_params;
+    let result = substitute type_params c.constr_args body in
     c.expansion <- Some result;
     result
 ;;
@@ -297,7 +304,6 @@ module For_testing = struct
     | Present
 
   let copy = copy
-  let expand_head = expand_head
   let occurs = occurs
   let update_level = update_level
 end

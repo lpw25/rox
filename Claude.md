@@ -26,16 +26,18 @@ rox/
 │   ├── infer_pattern.ml(i) Pattern type inference
 │   ├── infer_expr.ml(i)    Expression type inference (is_fun, is_value)
 │   ├── infer_type_decl.ml(i)  Type declaration processing
+│   ├── exhaustive.ml(i)    Pattern exhaustiveness checking (Maranget)
 │   ├── infer_program.ml(i) Top-level program inference (extend_env_from_string)
 │   ├── lexer.mll + .mli    Lexer (ocamllex)
 │   └── parser.mly          Parser (Menhir, conflict-free with --strict)
 ├── bin/
 │   └── main.ml             CLI entry point
 ├── test/
-│   ├── test_lexer.ml(i)    Lexer tests
-│   ├── test_parser.ml(i)   Parser tests
-│   ├── test_unify.ml(i)    Unification tests
-│   └── test_infer.ml(i)    Type inference tests
+│   ├── test_lexer.ml(i)       Lexer tests
+│   ├── test_parser.ml(i)      Parser tests
+│   ├── test_unify.ml(i)       Unification tests
+│   ├── test_infer.ml(i)       Type inference tests
+│   └── test_exhaustive.ml(i)  Pattern exhaustiveness tests
 └── docs/
     └── syntax.md           Language specification (needs updating)
 ```
@@ -115,6 +117,12 @@ Type inference is split into focused modules:
 - `infer_pattern` — infers pattern types and extracts bindings
 - `infer_expr` — infers expression types (Algorithm W)
 - `infer_type_decl` — processes type declarations
+- `exhaustive` — pattern exhaustiveness checking (Maranget's usefulness
+  algorithm, exhaustiveness only — not redundancy). Called at every
+  pattern binding site and at `match` after unification, so witness
+  generation sees concrete types. `Ident.name "int"`/`"bool"`/`"unit"`
+  gates the abstract-type signature lookup. `Infinite` signatures fall
+  back to a wildcard witness.
 - `infer_program` — top-level entry point
 
 ## Testing

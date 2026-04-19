@@ -5,6 +5,14 @@ exception Unification_error of Types.ty * Types.ty * string
 (** Unify two types, expanding type aliases as needed *)
 val unify : Env.t -> Types.ty -> Types.ty -> unit
 
+(** Expand a type if its head is a [Constr] alias, recursively until it
+    can no longer be expanded. Returns the input type otherwise. *)
+val expand_head : Env.t -> Types.ty -> Types.ty
+
+(** [substitute params args body] returns a copy of [body] with each
+    univar in [params] replaced by the corresponding type in [args]. *)
+val substitute : Types.univar list -> Types.ty list -> Types.ty -> Types.ty
+
 (** Generalize a type into a type scheme. Replaces unification variables
     not bound by the environment with universal variables. *)
 val generalize : Env.t -> Types.ty -> Types.scheme
@@ -31,9 +39,6 @@ module For_testing : sig
   (** Copy a type, replacing Univar nodes where subst is set.
       Preserves physical sharing where possible. *)
   val copy : Types.ty -> Types.ty
-
-  (** Expand a type if it is an alias Constr, recursively. *)
-  val expand_head : Env.t -> Types.ty -> Types.ty
 
   (** Check if a type variable occurs in a type. Returns the expanded
       type when alias expansion was needed to eliminate the occurrence. *)

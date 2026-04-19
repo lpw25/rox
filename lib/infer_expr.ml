@@ -46,6 +46,7 @@ let rec infer_fun env params body =
   | [] -> infer_expr env body
   | pat :: rest ->
     let pat_ty, bindings = Infer_pattern.infer_pattern env pat in
+    Exhaustive.check env pat.loc pat_ty [ pat ];
     let env = add_pattern_bindings env bindings in
     let result_ty = infer_fun env rest body in
     Types.Arrow (pat_ty, result_ty)
@@ -64,6 +65,7 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
   | Lit Unit -> Infer_pattern.lookup_type_by_name env "unit"
   | Fun (pat, body) ->
     let pat_ty, bindings = Infer_pattern.infer_pattern env pat in
+    Exhaustive.check env pat.loc pat_ty [ pat ];
     let env = add_pattern_bindings env bindings in
     let body_ty = infer_expr env body in
     Types.Arrow (pat_ty, body_ty)
@@ -94,6 +96,7 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
     let can_generalize = params <> [] || is_value e1.Ast.value in
     let pat_ty, bindings = Infer_pattern.infer_pattern inner_env pat in
     unify_expr inner_env loc pat_ty e1_ty;
+    Exhaustive.check inner_env pat.loc pat_ty [ pat ];
     (* Generalize the expression type once — this mutates all inner
        type variables into univars via bindings. The pattern binding
        types share these variables, so they'll contain the same univars. *)
@@ -193,6 +196,7 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
         let body_ty = infer_expr body_env body in
         unify_expr env body.loc result_ty body_ty)
       cases;
+    Exhaustive.check env loc scrut_ty (List.map fst cases);
     result_ty
 
 and unify_expr env loc t1 t2 =
