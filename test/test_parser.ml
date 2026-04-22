@@ -25,12 +25,12 @@ let%expect_test "integer literal" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value (Lit (Int 42)))
            (loc
             ((line_start 1) (col_start 8) (line_end 1) (col_end 10)
@@ -45,12 +45,12 @@ let%expect_test "boolean literals" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value (Lit (Bool true)))
            (loc
             ((line_start 1) (col_start 8) (line_end 1) (col_end 12)
@@ -62,12 +62,12 @@ let%expect_test "boolean literals" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value (Lit (Bool false)))
            (loc
             ((line_start 1) (col_start 8) (line_end 1) (col_end 13)
@@ -82,12 +82,12 @@ let%expect_test "unit literal" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value (Lit Unit))
            (loc
             ((line_start 1) (col_start 8) (line_end 1) (col_end 10)
@@ -103,12 +103,12 @@ let%expect_test "variable reference" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value (Var x))
            (loc
             ((line_start 1) (col_start 8) (line_end 1) (col_end 9) (filename "")))))))
@@ -123,12 +123,12 @@ let%expect_test "simple application" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (App
              ((value (Var f))
@@ -152,12 +152,12 @@ let%expect_test "multiple application" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (App
              ((value
@@ -190,12 +190,12 @@ let%expect_test "application with parentheses" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (App
              ((value (Var f))
@@ -229,12 +229,12 @@ let%expect_test "simple lambda" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (Fun
              ((value (Var x))
@@ -258,12 +258,12 @@ let%expect_test "curried lambda" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (Fun
              ((value (Var x))
@@ -296,12 +296,12 @@ let%expect_test "lambda with tuple pattern" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (Fun
              ((value
@@ -335,12 +335,12 @@ let%expect_test "simple let" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (Let
              ((value (Var x))
@@ -369,12 +369,12 @@ let%expect_test "let with function" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (Let
              ((value (Var id))
@@ -422,12 +422,12 @@ let%expect_test "recursive let" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (Let_rec fact ()
              ((value
@@ -546,12 +546,12 @@ let%expect_test "pair" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (Tuple
              (((value (Lit (Int 1)))
@@ -575,12 +575,12 @@ let%expect_test "triple" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (Tuple
              (((value (Lit (Int 1)))
@@ -608,12 +608,12 @@ let%expect_test "nested tuples" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (Tuple
              (((value
@@ -656,12 +656,12 @@ let%expect_test "nullary constructor" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value (Con None ()))
            (loc
             ((line_start 1) (col_start 8) (line_end 1) (col_end 12)
@@ -671,28 +671,28 @@ let%expect_test "nullary constructor" =
 ;;
 
 let%expect_test "constructor with argument" =
-  parse_and_show "val _ = Some 42";
+  parse_and_show "val _ = Some (42)";
   [%expect
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (Con Some
              (((value (Lit (Int 42)))
                (loc
-                ((line_start 1) (col_start 13) (line_end 1) (col_end 15)
+                ((line_start 1) (col_start 14) (line_end 1) (col_end 16)
                  (filename "")))))))
            (loc
-            ((line_start 1) (col_start 8) (line_end 1) (col_end 15)
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 17)
              (filename "")))))))
        (loc
-        ((line_start 1) (col_start 0) (line_end 1) (col_end 15) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 17) (filename "")))))) |}]
 ;;
 
 let%expect_test "constructor application chain" =
@@ -701,40 +701,30 @@ let%expect_test "constructor application chain" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (Con Cons
-             (((value
-                (Tuple
-                 (((value (Lit (Int 1)))
+             (((value (Lit (Int 1)))
+               (loc
+                ((line_start 1) (col_start 14) (line_end 1) (col_end 15)
+                 (filename ""))))
+              ((value
+                (Con Cons
+                 (((value (Lit (Int 2)))
                    (loc
-                    ((line_start 1) (col_start 14) (line_end 1) (col_end 15)
+                    ((line_start 1) (col_start 23) (line_end 1) (col_end 24)
                      (filename ""))))
-                  ((value
-                    (Con Cons
-                     (((value
-                        (Tuple
-                         (((value (Lit (Int 2)))
-                           (loc
-                            ((line_start 1) (col_start 23) (line_end 1)
-                             (col_end 24) (filename ""))))
-                          ((value (Con Nil ()))
-                           (loc
-                            ((line_start 1) (col_start 26) (line_end 1)
-                             (col_end 29) (filename "")))))))
-                       (loc
-                        ((line_start 1) (col_start 22) (line_end 1) (col_end 30)
-                         (filename "")))))))
+                  ((value (Con Nil ()))
                    (loc
-                    ((line_start 1) (col_start 17) (line_end 1) (col_end 30)
+                    ((line_start 1) (col_start 26) (line_end 1) (col_end 29)
                      (filename "")))))))
                (loc
-                ((line_start 1) (col_start 13) (line_end 1) (col_end 31)
+                ((line_start 1) (col_start 17) (line_end 1) (col_end 30)
                  (filename "")))))))
            (loc
             ((line_start 1) (col_start 8) (line_end 1) (col_end 31)
@@ -750,12 +740,12 @@ let%expect_test "if expression" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (If
              ((value (Lit (Bool true)))
@@ -783,12 +773,12 @@ let%expect_test "nested if" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (If
              ((value (Var x))
@@ -825,17 +815,17 @@ let%expect_test "nested if" =
 
 (*Test pattern matching *)
 let%expect_test "simple match" =
-  parse_and_show "val _ = match x with | None -> 0 | Some y -> y end";
+  parse_and_show "val _ = match x with | None -> 0 | Some (y) -> y end";
   [%expect
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (Match
              ((value (Var x))
@@ -854,20 +844,20 @@ let%expect_test "simple match" =
                  (Con Some
                   (((value (Var y))
                     (loc
-                     ((line_start 1) (col_start 40) (line_end 1) (col_end 41)
+                     ((line_start 1) (col_start 41) (line_end 1) (col_end 42)
                       (filename "")))))))
                 (loc
-                 ((line_start 1) (col_start 35) (line_end 1) (col_end 41)
+                 ((line_start 1) (col_start 35) (line_end 1) (col_end 43)
                   (filename ""))))
                ((value (Var y))
                 (loc
-                 ((line_start 1) (col_start 45) (line_end 1) (col_end 46)
+                 ((line_start 1) (col_start 47) (line_end 1) (col_end 48)
                   (filename ""))))))))
            (loc
-            ((line_start 1) (col_start 8) (line_end 1) (col_end 50)
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 52)
              (filename "")))))))
        (loc
-        ((line_start 1) (col_start 0) (line_end 1) (col_end 50) (filename "")))))) |}]
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 52) (filename "")))))) |}]
 ;;
 
 let%expect_test "match on tuple" =
@@ -876,12 +866,12 @@ let%expect_test "match on tuple" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (Match
              ((value (Var pair))
@@ -936,12 +926,12 @@ let%expect_test "match on literal" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (Match
              ((value (Var n))
@@ -978,12 +968,12 @@ let%expect_test "arithmetic operators" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (App
              ((value
@@ -1013,12 +1003,12 @@ let%expect_test "arithmetic operators" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (App
              ((value
@@ -1048,12 +1038,12 @@ let%expect_test "arithmetic operators" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (App
              ((value
@@ -1083,12 +1073,12 @@ let%expect_test "arithmetic operators" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (App
              ((value
@@ -1121,12 +1111,12 @@ let%expect_test "comparison operators" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (App
              ((value
@@ -1156,12 +1146,12 @@ let%expect_test "comparison operators" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (App
              ((value
@@ -1191,12 +1181,12 @@ let%expect_test "comparison operators" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (App
              ((value
@@ -1226,12 +1216,12 @@ let%expect_test "comparison operators" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (App
              ((value
@@ -1261,12 +1251,12 @@ let%expect_test "comparison operators" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (App
              ((value
@@ -1296,12 +1286,12 @@ let%expect_test "comparison operators" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (App
              ((value
@@ -1334,12 +1324,12 @@ let%expect_test "logical operators" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (App
              ((value
@@ -1369,12 +1359,12 @@ let%expect_test "logical operators" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (App
              ((value
@@ -1408,12 +1398,12 @@ let%expect_test "precedence: multiplication before addition" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (App
              ((value
@@ -1464,12 +1454,12 @@ let%expect_test "precedence: parentheses override" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (App
              ((value
@@ -1520,12 +1510,12 @@ let%expect_test "precedence: comparison before logical" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (App
              ((value
@@ -1595,12 +1585,12 @@ let%expect_test "left associativity: subtraction" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (App
              ((value
@@ -1651,12 +1641,12 @@ let%expect_test "right associativity: logical and" =
     {|
     ((Val
       ((value
-        (Val_bind
-         (val_pat
+        (Bind
+         (pat
           ((value Any)
            (loc
             ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
-         (val_body
+         (body
           ((value
             (App
              ((value
@@ -1708,11 +1698,10 @@ let%expect_test "simple enum type" =
     {|
     ((Type
       ((value
-        ((type_name color) (type_params ())
-         (type_kind
+        ((name color) (params ())
+         (kind
           (Variant
-           (((con_name Red) (con_arg ())) ((con_name Green) (con_arg ()))
-            ((con_name Blue) (con_arg ())))))))
+           (((name Red) (arg ())) ((name Green) (arg ())) ((name Blue) (arg ())))))))
        (loc
         ((line_start 1) (col_start 5) (line_end 1) (col_end 31) (filename "")))))) |}]
 ;;
@@ -1723,11 +1712,11 @@ let%expect_test "parameterized type" =
     {|
     ((Type
       ((value
-        ((type_name option) (type_params ('a))
-         (type_kind
+        ((name option) (params (((variance ()) (name 'a))))
+         (kind
           (Variant
-           (((con_name None) (con_arg ()))
-            ((con_name Some) (con_arg ((Var 'a)))))))))
+           (((name None) (arg ()))
+            ((name Some) (arg (((name ()) (ty (Var 'a)))))))))))
        (loc
         ((line_start 1) (col_start 5) (line_end 1) (col_end 34) (filename "")))))) |}]
 ;;
@@ -1738,12 +1727,13 @@ let%expect_test "recursive type" =
     {|
     ((Type
       ((value
-        ((type_name list) (type_params ('a))
-         (type_kind
+        ((name list) (params (((variance ()) (name 'a))))
+         (kind
           (Variant
-           (((con_name Nil) (con_arg ()))
-            ((con_name Cons)
-             (con_arg ((Tuple ((Var 'a) (Con list ((Var 'a)))))))))))))
+           (((name Nil) (arg ()))
+            ((name Cons)
+             (arg
+              (((name ()) (ty (Var 'a))) ((name ()) (ty (Con list ((Var 'a)))))))))))))
        (loc
         ((line_start 1) (col_start 5) (line_end 1) (col_end 41) (filename "")))))) |}]
 ;;
@@ -1754,11 +1744,12 @@ let%expect_test "multi-parameter type" =
     {|
     ((Type
       ((value
-        ((type_name result) (type_params ('a 'b))
-         (type_kind
+        ((name result)
+         (params (((variance ()) (name 'a)) ((variance ()) (name 'b))))
+         (kind
           (Variant
-           (((con_name Ok) (con_arg ((Var 'a))))
-            ((con_name Error) (con_arg ((Var 'b)))))))))
+           (((name Ok) (arg (((name ()) (ty (Var 'a))))))
+            ((name Error) (arg (((name ()) (ty (Var 'b)))))))))))
        (loc
         ((line_start 1) (col_start 5) (line_end 1) (col_end 45) (filename "")))))) |}]
 ;;
@@ -1770,8 +1761,8 @@ let%expect_test "top-level val" =
     {|
     ((Val
       ((value
-        (Val_fun (val_rec false) (val_name x) (val_params ())
-         (val_body
+        (Fun (is_rec false) (name x) (params ())
+         (body
           ((value (Lit (Int 42)))
            (loc
             ((line_start 1) (col_start 8) (line_end 1) (col_end 10)
@@ -1787,8 +1778,8 @@ let%expect_test "top-level recursive val" =
     {|
     ((Val
       ((value
-        (Val_fun (val_rec true) (val_name factorial) (val_params ())
-         (val_body
+        (Fun (is_rec true) (name factorial) (params ())
+         (body
           ((value
             (Fun
              ((value (Var n))
@@ -1891,24 +1882,24 @@ type 'a option = None | Some of 'a
 val map_option = fun f -> fun opt ->
   match opt with
   | None -> None
-  | Some x -> Some (f x)
+  | Some (x) -> Some (f x)
   end
 |};
   [%expect
     {|
     ((Type
       ((value
-        ((type_name option) (type_params ('a))
-         (type_kind
+        ((name option) (params (((variance ()) (name 'a))))
+         (kind
           (Variant
-           (((con_name None) (con_arg ()))
-            ((con_name Some) (con_arg ((Var 'a)))))))))
+           (((name None) (arg ()))
+            ((name Some) (arg (((name ()) (ty (Var 'a)))))))))))
        (loc
         ((line_start 2) (col_start 5) (line_end 2) (col_end 34) (filename "")))))
      (Val
       ((value
-        (Val_fun (val_rec false) (val_name map_option) (val_params ())
-         (val_body
+        (Fun (is_rec false) (name map_option) (params ())
+         (body
           ((value
             (Fun
              ((value (Var f))
@@ -1939,10 +1930,10 @@ val map_option = fun f -> fun opt ->
                        (Con Some
                         (((value (Var x))
                           (loc
-                           ((line_start 7) (col_start 9) (line_end 7)
-                            (col_end 10) (filename "")))))))
+                           ((line_start 7) (col_start 10) (line_end 7)
+                            (col_end 11) (filename "")))))))
                       (loc
-                       ((line_start 7) (col_start 4) (line_end 7) (col_end 10)
+                       ((line_start 7) (col_start 4) (line_end 7) (col_end 12)
                         (filename ""))))
                      ((value
                        (Con Some
@@ -1950,17 +1941,17 @@ val map_option = fun f -> fun opt ->
                            (App
                             ((value (Var f))
                              (loc
-                              ((line_start 7) (col_start 20) (line_end 7)
-                               (col_end 21) (filename ""))))
+                              ((line_start 7) (col_start 22) (line_end 7)
+                               (col_end 23) (filename ""))))
                             ((value (Var x))
                              (loc
-                              ((line_start 7) (col_start 22) (line_end 7)
-                               (col_end 23) (filename ""))))))
+                              ((line_start 7) (col_start 24) (line_end 7)
+                               (col_end 25) (filename ""))))))
                           (loc
-                           ((line_start 7) (col_start 19) (line_end 7)
-                            (col_end 24) (filename "")))))))
+                           ((line_start 7) (col_start 22) (line_end 7)
+                            (col_end 25) (filename "")))))))
                       (loc
-                       ((line_start 7) (col_start 14) (line_end 7) (col_end 24)
+                       ((line_start 7) (col_start 16) (line_end 7) (col_end 26)
                         (filename ""))))))))
                  (loc
                   ((line_start 5) (col_start 2) (line_end 8) (col_end 5)
@@ -1996,18 +1987,19 @@ val rec length = fun lst ->
     {|
     ((Type
       ((value
-        ((type_name list) (type_params ('a))
-         (type_kind
+        ((name list) (params (((variance ()) (name 'a))))
+         (kind
           (Variant
-           (((con_name Nil) (con_arg ()))
-            ((con_name Cons)
-             (con_arg ((Tuple ((Var 'a) (Con list ((Var 'a)))))))))))))
+           (((name Nil) (arg ()))
+            ((name Cons)
+             (arg
+              (((name ()) (ty (Var 'a))) ((name ()) (ty (Con list ((Var 'a)))))))))))))
        (loc
         ((line_start 2) (col_start 5) (line_end 2) (col_end 41) (filename "")))))
      (Val
       ((value
-        (Val_fun (val_rec true) (val_name map) (val_params ())
-         (val_body
+        (Fun (is_rec true) (name map) (params ())
+         (body
           ((value
             (Fun
              ((value (Var f))
@@ -2036,64 +2028,54 @@ val rec length = fun lst ->
                         (filename "")))))
                     (((value
                        (Con Cons
-                        (((value
-                           (Tuple
-                            (((value (Var x))
-                              (loc
-                               ((line_start 7) (col_start 10) (line_end 7)
-                                (col_end 11) (filename ""))))
-                             ((value (Var xs))
-                              (loc
-                               ((line_start 7) (col_start 13) (line_end 7)
-                                (col_end 15) (filename "")))))))
+                        (((value (Var x))
                           (loc
-                           ((line_start 7) (col_start 9) (line_end 7)
-                            (col_end 16) (filename "")))))))
+                           ((line_start 7) (col_start 10) (line_end 7)
+                            (col_end 11) (filename ""))))
+                         ((value (Var xs))
+                          (loc
+                           ((line_start 7) (col_start 13) (line_end 7)
+                            (col_end 15) (filename "")))))))
                       (loc
                        ((line_start 7) (col_start 4) (line_end 7) (col_end 16)
                         (filename ""))))
                      ((value
                        (Con Cons
                         (((value
-                           (Tuple
-                            (((value
-                               (App
-                                ((value (Var f))
-                                 (loc
-                                  ((line_start 7) (col_start 26) (line_end 7)
-                                   (col_end 27) (filename ""))))
-                                ((value (Var x))
-                                 (loc
-                                  ((line_start 7) (col_start 28) (line_end 7)
-                                   (col_end 29) (filename ""))))))
-                              (loc
-                               ((line_start 7) (col_start 26) (line_end 7)
-                                (col_end 29) (filename ""))))
-                             ((value
-                               (App
-                                ((value
-                                  (App
-                                   ((value (Var map))
-                                    (loc
-                                     ((line_start 7) (col_start 31) (line_end 7)
-                                      (col_end 34) (filename ""))))
-                                   ((value (Var f))
-                                    (loc
-                                     ((line_start 7) (col_start 35) (line_end 7)
-                                      (col_end 36) (filename ""))))))
-                                 (loc
-                                  ((line_start 7) (col_start 31) (line_end 7)
-                                   (col_end 36) (filename ""))))
-                                ((value (Var xs))
-                                 (loc
-                                  ((line_start 7) (col_start 37) (line_end 7)
-                                   (col_end 39) (filename ""))))))
-                              (loc
-                               ((line_start 7) (col_start 31) (line_end 7)
-                                (col_end 39) (filename "")))))))
+                           (App
+                            ((value (Var f))
+                             (loc
+                              ((line_start 7) (col_start 26) (line_end 7)
+                               (col_end 27) (filename ""))))
+                            ((value (Var x))
+                             (loc
+                              ((line_start 7) (col_start 28) (line_end 7)
+                               (col_end 29) (filename ""))))))
                           (loc
-                           ((line_start 7) (col_start 25) (line_end 7)
-                            (col_end 40) (filename "")))))))
+                           ((line_start 7) (col_start 26) (line_end 7)
+                            (col_end 29) (filename ""))))
+                         ((value
+                           (App
+                            ((value
+                              (App
+                               ((value (Var map))
+                                (loc
+                                 ((line_start 7) (col_start 31) (line_end 7)
+                                  (col_end 34) (filename ""))))
+                               ((value (Var f))
+                                (loc
+                                 ((line_start 7) (col_start 35) (line_end 7)
+                                  (col_end 36) (filename ""))))))
+                             (loc
+                              ((line_start 7) (col_start 31) (line_end 7)
+                               (col_end 36) (filename ""))))
+                            ((value (Var xs))
+                             (loc
+                              ((line_start 7) (col_start 37) (line_end 7)
+                               (col_end 39) (filename ""))))))
+                          (loc
+                           ((line_start 7) (col_start 31) (line_end 7)
+                            (col_end 39) (filename "")))))))
                       (loc
                        ((line_start 7) (col_start 20) (line_end 7) (col_end 40)
                         (filename ""))))))))
@@ -2110,8 +2092,8 @@ val rec length = fun lst ->
         ((line_start 4) (col_start 0) (line_end 8) (col_end 5) (filename "")))))
      (Val
       ((value
-        (Val_fun (val_rec true) (val_name length) (val_params ())
-         (val_body
+        (Fun (is_rec true) (name length) (params ())
+         (body
           ((value
             (Fun
              ((value (Var lst))
@@ -2134,19 +2116,14 @@ val rec length = fun lst ->
                      (filename "")))))
                  (((value
                     (Con Cons
-                     (((value
-                        (Tuple
-                         (((value Any)
-                           (loc
-                            ((line_start 13) (col_start 10) (line_end 13)
-                             (col_end 11) (filename ""))))
-                          ((value (Var xs))
-                           (loc
-                            ((line_start 13) (col_start 13) (line_end 13)
-                             (col_end 15) (filename "")))))))
+                     (((value Any)
                        (loc
-                        ((line_start 13) (col_start 9) (line_end 13) (col_end 16)
-                         (filename "")))))))
+                        ((line_start 13) (col_start 10) (line_end 13)
+                         (col_end 11) (filename ""))))
+                      ((value (Var xs))
+                       (loc
+                        ((line_start 13) (col_start 13) (line_end 13)
+                         (col_end 15) (filename "")))))))
                    (loc
                     ((line_start 13) (col_start 4) (line_end 13) (col_end 16)
                      (filename ""))))
@@ -2202,8 +2179,8 @@ val compose = fun f -> fun g -> fun x -> f (g x)
     {|
     ((Val
       ((value
-        (Val_fun (val_rec false) (val_name id) (val_params ())
-         (val_body
+        (Fun (is_rec false) (name id) (params ())
+         (body
           ((value
             (Fun
              ((value (Var x))
@@ -2221,8 +2198,8 @@ val compose = fun f -> fun g -> fun x -> f (g x)
         ((line_start 2) (col_start 0) (line_end 2) (col_end 19) (filename "")))))
      (Val
       ((value
-        (Val_fun (val_rec false) (val_name const) (val_params ())
-         (val_body
+        (Fun (is_rec false) (name const) (params ())
+         (body
           ((value
             (Fun
              ((value (Var x))
@@ -2249,8 +2226,8 @@ val compose = fun f -> fun g -> fun x -> f (g x)
         ((line_start 3) (col_start 0) (line_end 3) (col_end 31) (filename "")))))
      (Val
       ((value
-        (Val_fun (val_rec false) (val_name compose) (val_params ())
-         (val_body
+        (Fun (is_rec false) (name compose) (params ())
+         (body
           ((value
             (Fun
              ((value (Var f))
@@ -2302,6 +2279,154 @@ val compose = fun f -> fun g -> fun x -> f (g x)
              (filename "")))))))
        (loc
         ((line_start 4) (col_start 0) (line_end 4) (col_end 48) (filename "")))))) |}]
+;;
+
+(* Helper that parses a program and re-prints it via [Ast_print]. Used
+   to check that new surface forms (refinements, dependent arrows,
+   variance, dependent payloads) both parse and round-trip. *)
+let parse_and_print str =
+  try
+    let lexbuf = Lexing.from_string str in
+    let program = Parser.program Lexer.token lexbuf in
+    List.iter
+      (fun d ->
+        match d with
+        | Ast.Type td ->
+          print_endline ("type " ^ Ast_print.string_of_type_decl td.value)
+        | Ast.Val vd ->
+          (match (vd.value : Ast.val_decl) with
+           | Bind { pat; body } ->
+             Printf.printf
+               "val %s = %s\n"
+               (Ast_print.string_of_pattern pat.value)
+               (Ast_print.string_of_expr body.value)
+           | Fun { is_rec; name; params; body } ->
+             let rec_str = if is_rec then " rec" else "" in
+             let params_str =
+               match params with
+               | [] -> ""
+               | ps ->
+                 " "
+                 ^ String.concat
+                     " "
+                     (List.map (fun p -> Ast_print.string_of_pattern p.Ast.value) ps)
+             in
+             Printf.printf
+               "val%s %s%s = %s\n"
+               rec_str
+               name
+               params_str
+               (Ast_print.string_of_expr body.value)))
+      program
+  with
+  | Parser.Error -> print_endline "Parse error"
+  | Lexer.Lexer_error msg -> Printf.printf "Lexer error: %s\n" msg
+;;
+
+(* Refinement types *)
+let%expect_test "refinement on int" =
+  parse_and_print "val _ = fun (x : {v : int | v > 0}) -> x";
+  [%expect {| val _ = fun (x : {v : int | v > 0}) -> x |}]
+;;
+
+let%expect_test "refinement with conjunction" =
+  parse_and_print "val _ = fun (x : {v : int | v > 0 && v < 100}) -> x";
+  [%expect {| val _ = fun (x : {v : int | v > 0 && v < 100}) -> x |}]
+;;
+
+let%expect_test "refinement on bool" =
+  parse_and_print "val _ = fun (x : {v : bool | v}) -> x";
+  [%expect {| val _ = fun (x : {v : bool | v}) -> x |}]
+;;
+
+let%expect_test "refinement in val annotation" =
+  parse_and_print "val _ = (0 : {v : int | v = 0})";
+  [%expect {| val _ = (0 : {v : int | v = 0}) |}]
+;;
+
+(* Dependent arrows *)
+let%expect_test "simple dependent arrow" =
+  parse_and_print "val _ = fun (f : (x : int) -> int) -> f 0";
+  [%expect {| val _ = fun (f : (x : int) -> int) -> f 0 |}]
+;;
+
+let%expect_test "curried dependent arrow" =
+  parse_and_print "val _ = fun (f : (x : int) -> (y : int) -> int) -> f 0 1";
+  [%expect {| val _ = fun (f : (x : int) -> (y : int) -> int) -> f 0 1 |}]
+;;
+
+let%expect_test "dependent arrow with refinement codomain" =
+  parse_and_print
+    "val _ = fun (f : (x : int) -> {v : int | v >= x}) -> f 0";
+  [%expect
+    {| val _ = fun (f : (x : int) -> {v : int | v >= x}) -> f 0 |}]
+;;
+
+(* Variance annotations *)
+let%expect_test "covariant single param" =
+  parse_and_print "type (+'a) box = Box of 'a";
+  [%expect {| type +'a box = Box of 'a |}]
+;;
+
+let%expect_test "contravariant single param" =
+  parse_and_print "type (-'a) sink = Sink of 'a -> unit";
+  [%expect {| type -'a sink = Sink of 'a -> unit |}]
+;;
+
+let%expect_test "mixed variance multiple params" =
+  parse_and_print "type (-'a, +'b) fn = Fn of 'a -> 'b";
+  [%expect {| type (-'a, +'b) fn = Fn of 'a -> 'b |}]
+;;
+
+let%expect_test "inferred variance (no annotation)" =
+  parse_and_print "type 'a list = Nil | Cons of 'a * 'a list";
+  [%expect {| type 'a list = Nil | Cons of 'a * 'a list |}]
+;;
+
+let%expect_test "no-paren unary variance" =
+  parse_and_print "type +'a box = Box of 'a";
+  [%expect {| type +'a box = Box of 'a |}]
+;;
+
+(* Dependent constructor payloads *)
+let%expect_test "single-binder payload" =
+  parse_and_print "type t = C of (x : int)";
+  [%expect {| type t = C of (x : int) |}]
+;;
+
+let%expect_test "dependent product payload" =
+  parse_and_print "type t = Pair of (x : int) * int";
+  [%expect {| type t = Pair of (x : int) * int |}]
+;;
+
+let%expect_test "multi-binder dependent payload" =
+  parse_and_print "type t = C of (x : int) * (y : int) * int";
+  [%expect {| type t = C of (x : int) * (y : int) * int |}]
+;;
+
+let%expect_test "mixed named and anonymous payload" =
+  parse_and_print "type 'a t = C of (n : int) * 'a";
+  [%expect {| type 'a t = C of (n : int) * 'a |}]
+;;
+
+(* Combined features *)
+let%expect_test "refined payload in constructor" =
+  parse_and_print
+    "type t = Nat of {v : int | v >= 0}";
+  [%expect {| type t = Nat of {v : int | v >= 0} |}]
+;;
+
+let%expect_test "refined variance-annotated variant" =
+  parse_and_print
+    "type (+'a) bag = Bag of (n : {v : int | v >= 0}) * 'a";
+  [%expect {| type +'a bag = Bag of (n : {v : int | v >= 0}) * 'a |}]
+;;
+
+(* Surface syntax without backing semantics still errors cleanly at
+   inference. The parser should accept it; inference rejects it. *)
+let%expect_test "refinement in type alias parses" =
+  parse_and_print "type nat == {v : int | v >= 0}";
+  [%expect {| type nat == {v : int | v >= 0} |}]
 ;;
 
 (*Test error cases *)

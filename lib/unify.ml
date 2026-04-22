@@ -13,12 +13,10 @@ let rec copy ty =
      | Some subst -> subst
      | None -> ty)
   | Types.Var _ -> ty
-  | Types.Constr { constr_args = []; _ } -> ty
-  | Types.Constr { constr_id; constr_args; _ } ->
-    let constr_args_copy = List.map copy constr_args in
-    if List.for_all2 ( == ) constr_args constr_args_copy
-    then ty
-    else Types.constr constr_id constr_args_copy
+  | Types.Constr { args = []; _ } -> ty
+  | Types.Constr { id; args; _ } ->
+    let args_copy = List.map copy args in
+    if List.for_all2 ( == ) args args_copy then ty else Types.constr id args_copy
   | Types.Arrow (t1, t2) ->
     let t1_copy = copy t1 in
     let t2_copy = copy t2 in
@@ -40,13 +38,14 @@ let substitute params args body =
     result)
 ;;
 
-(** Expand a type alias. Substitutes the constr_args for the type_params
-    in the alias body, caching the result in the expansion field. *)
-let expand_alias (c : Types.constr) (type_params : Types.univar list) (body : Types.ty) =
+(** Expand a type alias. Substitutes the constr's args for the type
+    params in the alias body, caching the result in the expansion
+    field. *)
+let expand_alias (c : Types.constr) (params : Types.univar list) (body : Types.ty) =
   match c.expansion with
   | Some ty -> ty
   | None ->
-    let result = substitute type_params c.constr_args body in
+    let result = substitute params c.args body in
     c.expansion <- Some result;
     result
 ;;
@@ -54,10 +53,10 @@ let expand_alias (c : Types.constr) (type_params : Types.univar list) (body : Ty
 (** Try to expand a Constr node if it is an alias. Returns the expansion
     or None if it's not an alias. *)
 let try_expand env (c : Types.constr) =
-  match Env.find_type c.constr_id env with
+  match Env.find_type c.id env with
   | info ->
-    (match info.type_kind with
-     | Env.Alias body -> Some (expand_alias c info.type_params body)
+    (match info.kind with
+     | Env.Alias body -> Some (expand_alias c info.params body)
      | Env.Abstract | Env.Variant _ -> None)
   | exception Not_found -> assert false [@coverage off]
 ;;
@@ -86,7 +85,7 @@ let rec occurs_check (tvar : Types.type_var) ty =
   match ty with
   | Types.Var tv -> tvar.id = tv.id
   | Types.Univar _ -> false
-  | Types.Constr c -> List.exists (occurs_check tvar) c.constr_args
+  | Types.Constr c -> List.exists (occurs_check tvar) c.args
   | Types.Arrow (t1, t2) -> occurs_check tvar t1 || occurs_check tvar t2
   | Types.Tuple ts -> List.exists (occurs_check tvar) ts
 ;;
@@ -103,7 +102,7 @@ let rec expand_occurrences env (tvar : Types.type_var) ty =
   | Types.Univar _ -> ty
   | Types.Constr c ->
     (try
-       Types.constr c.constr_id (List.map (expand_occurrences env tvar) c.constr_args)
+       Types.constr c.id (List.map (expand_occurrences env tvar) c.args)
      with
      | Occurs ->
        (match try_expand env c with
@@ -143,10 +142,9 @@ let update_level env (tvar : Types.type_var) ty =
     | Types.Univar _ -> ty
     | Types.Constr c ->
       (try
-         if Level.(Ident.scope c.constr_id > target_level)
-         then raise (Scope_escape c.constr_id);
-         let new_args = loop_list target_level c.constr_args in
-         if new_args == c.constr_args then ty else Types.constr c.constr_id new_args
+         if Level.(Ident.scope c.id > target_level) then raise (Scope_escape c.id);
+         let new_args = loop_list target_level c.args in
+         if new_args == c.args then ty else Types.constr c.id new_args
        with
        | Scope_escape _ as exn ->
          (match try_expand env c with
@@ -205,9 +203,9 @@ let rec unify env t1 t2 =
         assert (Env.bound_variable tv1 env && Env.bound_variable tv2 env) [@coverage off]
       | Types.Var tv, t | t, Types.Var tv -> unify_var env ~orig_t1:t1 ~orig_t2:t2 tv t
       | Types.Constr c1, Types.Constr c2
-        when c1.constr_args = [] && Ident.equal c1.constr_id c2.constr_id ->
-        assert (Env.bound_ident c1.constr_id env);
-        assert (c2.constr_args = [])
+        when c1.args = [] && Ident.equal c1.id c2.id ->
+        assert (Env.bound_ident c1.id env);
+        assert (c2.args = [])
       | _ ->
         (* Now do expansion *)
         let t1 = Types.repr (expand_head env t1) in
@@ -216,9 +214,9 @@ let rec unify env t1 t2 =
          | Types.Var tv1, Types.Var tv2 when tv1.id = tv2.id ->
            assert (Env.bound_variable tv1 env && Env.bound_variable tv2 env)
          | Types.Var tv, t | t, Types.Var tv -> unify_var env ~orig_t1:t1 ~orig_t2:t2 tv t
-         | Types.Constr c1, Types.Constr c2 when Ident.equal c1.constr_id c2.constr_id ->
-           assert (Env.bound_ident c1.constr_id env);
-           List.iter2 (fun t1 t2 -> unify env t1 t2) c1.constr_args c2.constr_args
+         | Types.Constr c1, Types.Constr c2 when Ident.equal c1.id c2.id ->
+           assert (Env.bound_ident c1.id env);
+           List.iter2 (fun t1 t2 -> unify env t1 t2) c1.args c2.args
          | Types.Arrow (a1, r1), Types.Arrow (a2, r2) ->
            unify env a1 a2;
            unify env r1 r2
@@ -247,7 +245,7 @@ let generalize env ty =
       quantified := uv :: !quantified
     | Types.Var _ -> ()
     | Types.Univar _ -> ()
-    | Types.Constr { constr_args; _ } -> List.iter walk constr_args
+    | Types.Constr { args; _ } -> List.iter walk args
     | Types.Arrow (t1, t2) ->
       walk t1;
       walk t2
@@ -272,27 +270,28 @@ let instantiate env scheme =
     result)
 ;;
 
-(** Instantiate a constructor by looking up the type_params from its
-    parent type and using them to create fresh copies of con_arg/con_result. *)
-let instantiate_constructor env (con_info : Ident.constructor_ident Env.constructor_info) =
-  (* Find the parent type to get the type_params (univars) *)
+(** Instantiate a constructor by looking up the params from its parent
+    type and using them to create fresh copies of [args]/[result]. *)
+let instantiate_constructor
+      env
+      (con_info : Ident.constructor_ident Env.constructor_info)
+  =
   let type_id =
-    match Types.repr con_info.con_result with
-    | Types.Constr { constr_id; _ } -> constr_id
+    match Types.repr con_info.result with
+    | Types.Constr { id; _ } -> id
     | _ -> assert false [@coverage off]
   in
   let type_info = Env.find_type type_id env in
-  if type_info.type_params = []
-  then con_info.con_arg, con_info.con_result
+  if type_info.params = []
+  then con_info.args, con_info.result
   else (
-    (* Set subst on each univar to a fresh var *)
     List.iter
       (fun (uv : Types.univar) -> uv.subst <- Some (Env.fresh_var env))
-      type_info.type_params;
-    let fresh_arg = Option.map copy con_info.con_arg in
-    let fresh_result = copy con_info.con_result in
-    List.iter (fun (uv : Types.univar) -> uv.subst <- None) type_info.type_params;
-    fresh_arg, fresh_result)
+      type_info.params;
+    let fresh_args = List.map copy con_info.args in
+    let fresh_result = copy con_info.result in
+    List.iter (fun (uv : Types.univar) -> uv.subst <- None) type_info.params;
+    fresh_args, fresh_result)
 ;;
 
 module For_testing = struct

@@ -5,14 +5,14 @@ open Rox
 (* Look up a type identifier by name, failing if it is not bound *)
 let type_id name env =
   match Env.lookup_type name env with
-  | Some info -> info.type_ident
+  | Some info -> info.ident
   | None -> assert false
 ;;
 
 (* Look up a value identifier by name, failing if it is not bound *)
 let value_ident name env =
   match Env.lookup_value name env with
-  | Some info -> info.value_ident
+  | Some info -> info.ident
   | None -> assert false
 ;;
 
@@ -24,7 +24,7 @@ let con_info name env =
 ;;
 
 (* Look up a constructor identifier by name, failing if it is not bound *)
-let con_ident name env = (con_info name env).con_ident
+let con_ident name env = (con_info name env).ident
 
 (* Extend an environment with Rox source declarations. *)
 let extend = Infer_program.extend_env_from_string
@@ -498,19 +498,19 @@ let%expect_test "generalize type in tuple" =
 let%expect_test "instantiate parameterised constructor" =
   let con_env = extend test_env "type 'a box = Box of 'a" in
   let con_info = con_info "Box" con_env in
-  let fresh_arg, fresh_result = Unify.instantiate_constructor con_env con_info in
-  (match fresh_arg with
-   | Some arg -> Printf.printf "arg = %s\n" (Print.string_of_ty arg)
-   | None -> Printf.printf "arg = None\n");
+  let fresh_args, fresh_result = Unify.instantiate_constructor con_env con_info in
+  Printf.printf
+    "args = %s\n"
+    (String.concat ", " (List.map Print.string_of_ty fresh_args));
   Printf.printf "result = %s\n" (Print.string_of_ty fresh_result);
   (* The arg and result should share a fresh variable *)
-  (match fresh_arg with
-   | Some arg ->
+  (match fresh_args with
+   | [ arg ] ->
      Unify.unify con_env arg (Types.constr int_id []);
      Printf.printf "after unify: result = %s\n" (Print.string_of_ty fresh_result)
-   | None -> ());
+   | _ -> ());
   [%expect {|
-    arg = 'a
+    args = 'a
     result = 'a box
     after unify: result = int box |}]
 ;;
@@ -518,13 +518,11 @@ let%expect_test "instantiate parameterised constructor" =
 let%expect_test "instantiate nullary constructor" =
   let color_env = extend test_env "type color = Red" in
   let con_info = con_info "Red" color_env in
-  let fresh_arg, fresh_result = Unify.instantiate_constructor color_env con_info in
-  (match fresh_arg with
-   | Some _ -> Printf.printf "arg = Some\n"
-   | None -> Printf.printf "arg = None\n");
+  let fresh_args, fresh_result = Unify.instantiate_constructor color_env con_info in
+  Printf.printf "args = %d\n" (List.length fresh_args);
   Printf.printf "result = %s\n" (Print.string_of_ty fresh_result);
   [%expect {|
-    arg = None
+    args = 0
     result = color |}]
 ;;
 
@@ -775,7 +773,7 @@ let%expect_test "expand_head: non-constr is unchanged" =
 let%expect_test "find_value by ident" =
   let env = extend test_env "val x = 42" in
   let found = Env.find_value (value_ident "x" env) env in
-  Printf.printf "found: %s\n" (Print.string_of_ty found.value_scheme.body);
+  Printf.printf "found: %s\n" (Print.string_of_ty found.scheme.body);
   [%expect {| found: int |}]
 ;;
 
@@ -783,7 +781,7 @@ let%expect_test "find_value_opt by ident" =
   let env = extend test_env "val x = 42" in
   let found = Env.find_value_opt (value_ident "x" env) env in
   (match found with
-   | Some v -> Printf.printf "found: %s\n" (Print.string_of_ty v.value_scheme.body)
+   | Some v -> Printf.printf "found: %s\n" (Print.string_of_ty v.scheme.body)
    | None -> Printf.printf "not found\n");
   [%expect {| found: int |}]
 ;;
@@ -792,11 +790,11 @@ let%expect_test "find_constructor by ident" =
   let env = extend test_env "type foo_t = Foo of int" in
   let found = Env.find_constructor (con_ident "Foo" env) env in
   Printf.printf
-    "found arg: %s\n"
-    (match found.con_arg with
-     | Some ty -> Print.string_of_ty ty
-     | None -> "none");
-  [%expect {| found arg: int |}]
+    "found args: %s\n"
+    (match found.args with
+     | [] -> "none"
+     | tys -> String.concat ", " (List.map Print.string_of_ty tys));
+  [%expect {| found args: int |}]
 ;;
 
 (* Tests for unification after alias expansion.

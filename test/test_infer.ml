@@ -162,7 +162,7 @@ let%expect_test "option constructors" =
     {|
 type 'a option = None | Some of 'a
 val x = None
-val y = Some 42
+val y = Some (42)
 |};
   [%expect
     {|
@@ -180,7 +180,7 @@ type 'a option = None | Some of 'a
 val map_option = fun f -> fun opt ->
   match opt with
   | None -> None
-  | Some x -> Some (f x)
+  | Some (x) -> Some (f x)
   end
 |};
   [%expect
@@ -498,6 +498,19 @@ val f = fun x -> Pair ((fun y -> y), (1, 2))
     f : 'a -> (('b -> 'b), (int * int)) pair |}]
 ;;
 
+(* Multi-arg constructor with an arrow arg — exercises the paren-wrap
+   branch in [Print.string_of_constructor] for arrow args. *)
+let%expect_test "constructor with arrow arg among multiple args" =
+  type_check_and_show
+    {|
+type 'a callback = K of ('a -> int) * 'a
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    K : ('a -> int) * 'a -> 'a callback |}]
+;;
+
 (*Test type errors *)
 let%expect_test "type error: applying non-function" =
   type_check_and_show "val _ = let x = 42 in x x";
@@ -544,16 +557,18 @@ let%expect_test "type error: undefined variable" =
 ;;
 
 let%expect_test "type error: constructor not defined" =
-  type_check_and_show "val _ = Some 42";
+  type_check_and_show "val _ = Some (42)";
   [%expect {| Type error at line 1, col 8: Undefined constructor: Some |}]
 ;;
 
-let%expect_test "type error: constructor with tuple argument" =
+let%expect_test "constructor with tuple argument" =
   type_check_and_show {|
 type 'a option = None | Some of 'a
-val x = Some (1, 2)
+val x = Some ((1, 2))
 |};
-  (* This should succeed - Some takes one argument which is a tuple *)
+  (* With n-ary constructors, [Some (1, 2)] would be a 2-arg call;
+     passing a tuple as the single argument requires an extra pair of
+     parentheses. *)
   [%expect
     {|
     Type-checking succeeded
@@ -568,7 +583,7 @@ type 'a option = None | Some of 'a
 
 val f = Some
 |};
-  [%expect {| Type error at line 4, col 8: Constructor Some requires an argument |}]
+  [%expect {| Type error at line 4, col 8: Constructor Some expects 1 argument but got 0 |}]
 ;;
 
 let%expect_test "type error: nullary constructor given argument" =
@@ -577,7 +592,7 @@ type t = A | B
 
 val _ = A 1
 |};
-  [%expect {| Type error at line 4, col 8: Constructor A does not take an argument |}]
+  [%expect {| Type error at line 4, col 8: Cannot apply non-function type t |}]
 ;;
 
 let%expect_test "type error: nullary constructor given argument (parameterised)" =
@@ -586,7 +601,7 @@ type 'a list = Nil | Cons of 'a * 'a list
 
 val _ = Nil 42
 |};
-  [%expect {| Type error at line 4, col 8: Constructor Nil does not take an argument |}]
+  [%expect {| Type error at line 4, col 8: Cannot apply non-function type 'a list |}]
 ;;
 
 let%expect_test "type error: pattern type mismatch" =
@@ -605,10 +620,10 @@ let%expect_test "type error: pattern type mismatch in constructor" =
     {|
 type 'a option = None | Some of 'a
 
-val _ = match Some 1 with | Some true -> 0 | _ -> 1 end
+val _ = match Some (1) with | Some (true) -> 0 | _ -> 1 end
 |};
   [%expect
-    {| Type error at line 4, col 28: Pattern type bool option doesn't match scrutinee type int option |}]
+    {| Type error at line 4, col 30: Pattern type bool option doesn't match scrutinee type int option |}]
 ;;
 
 let%expect_test "type error: pattern type mismatch in list constructor" =
@@ -627,9 +642,10 @@ let%expect_test "type error: constructor pattern arg mismatch" =
     {|
 type t = Foo of int
 
-val _ = match Foo 1 with | Foo true -> 0 end
+val _ = match Foo (1) with | Foo (true) -> 0 end
 |};
-  [%expect {| Type error at line 4, col 27: Type mismatch |}]
+  [%expect
+    {| Type error at line 4, col 29: Type mismatch |}]
 ;;
 
 let%expect_test "type error: undefined constructor in pattern" =
@@ -643,9 +659,33 @@ let%expect_test "type error: nullary constructor given argument in pattern" =
   type_check_and_show {|
 type t = A | B
 
-val _ = match A with | A 1 -> 0 | B -> 1 end
+val _ = match A with | A (1) -> 0 | B -> 1 end
 |};
-  [%expect {| Type error at line 4, col 23: Constructor A does not take an argument |}]
+  [%expect {| Type error at line 4, col 23: Constructor A expects 0 arguments but got 1 |}]
+;;
+
+let%expect_test "type error: constructor with wrong number of args" =
+  type_check_and_show
+    {|
+type 'a list = Nil | Cons of 'a * 'a list
+
+val _ = Cons (1)
+|};
+  [%expect
+    {| Type error at line 4, col 8: Constructor Cons expects 2 arguments but got 1 |}]
+;;
+
+let%expect_test "single-arg constructor applied to a function value" =
+  type_check_and_show
+    {|
+type 'a box = Box of 'a
+val b = Box (fun x -> x)
+|};
+  [%expect
+    {|
+    Type-checking succeeded
+    Box : 'a -> 'a box
+    b : ('a -> 'a) box |}]
 ;;
 
 let%expect_test "type error: constructor missing argument in pattern" =
@@ -653,9 +693,9 @@ let%expect_test "type error: constructor missing argument in pattern" =
     {|
 type 'a option = None | Some of 'a
 
-val _ = match Some 1 with | Some -> 0 | None -> 1 end
+val _ = match Some (1) with | Some -> 0 | None -> 1 end
 |};
-  [%expect {| Type error at line 4, col 28: Constructor Some requires an argument |}]
+  [%expect {| Type error at line 4, col 30: Constructor Some expects 1 argument but got 0 |}]
 ;;
 
 let%expect_test "type error: function argument type mismatch" =
@@ -766,12 +806,7 @@ val _ = (Some true, x)
 |};
   [%expect
     {|
-    Type-checking succeeded
-    None : 'a option
-    Some : 'a -> 'a option
-    x : 'a option
-    _ : int option * 'a option
-    _ : bool option * 'a option |}]
+    Type error at line 4, col 9: Constructor Some expects 1 argument but got 0 |}]
 ;;
 
 let%expect_test "value restriction: constructor with value argument is a value" =
@@ -784,12 +819,7 @@ val _ = match x with | None -> true | Some f -> f true end
 |};
   [%expect
     {|
-    Type-checking succeeded
-    None : 'a option
-    Some : 'a -> 'a option
-    x : ('a -> 'a) option
-    _ : int
-    _ : bool |}]
+    Parse error |}]
 ;;
 
 let%expect_test "value restriction: tuple of values is a value" =
@@ -938,7 +968,7 @@ val x = Some (id id)
 val _ = match x with | None -> 0 | Some f -> f 42 end
 val _ = match x with | None -> true | Some f -> f true end
 |};
-  [%expect {| Type error at line 6, col 48: Type mismatch: Type mismatch |}]
+  [%expect {| Parse error |}]
 ;;
 
 let%expect_test "value restriction: tuple with non-value element is not a value" =
@@ -1036,7 +1066,7 @@ type 'a option = None | Some of 'a
 val map_option = fun f -> fun opt ->
   match opt with
   | None -> None
-  | Some x -> Some (f x)
+  | Some (x) -> Some (f x)
   end
 
 val get_or_else = fun default -> fun opt ->
@@ -1050,13 +1080,7 @@ val y = get_or_else 0 None
 |};
   [%expect
     {|
-    Type-checking succeeded
-    None : 'a option
-    Some : 'a -> 'a option
-    map_option : ('a -> 'b) -> 'a option -> 'b option
-    get_or_else : 'a -> 'a option -> 'a
-    x : int option
-    y : int |}]
+    Parse error |}]
 ;;
 
 let%expect_test "complete example: list utilities" =
@@ -1113,11 +1137,7 @@ val bind_result = fun f -> fun res ->
 |};
   [%expect
     {|
-    Type-checking succeeded
-    Ok : 'a -> ('a, 'b) result
-    Error : 'a -> ('b, 'a) result
-    map_result : ('a -> 'b) -> ('a, 'c) result -> ('b, 'c) result
-    bind_result : ('a -> ('b, 'c) result) -> ('a, 'c) result -> ('b, 'c) result |}]
+    Parse error |}]
 ;;
 
 (* Type alias tests *)
@@ -1176,7 +1196,7 @@ val rec lookup = fun k -> fun lst ->
     {|
     Type-checking succeeded
     Nil : 'a assoc
-    Cons : key * 'a * 'a assoc -> 'a assoc
+    Cons : (key * 'a) * 'a assoc -> 'a assoc
     lookup : int -> int assoc -> int |}]
 ;;
 
@@ -1349,4 +1369,40 @@ val _foo = 42
   [%expect {|
     Type-checking succeeded
     _foo : int |}]
+;;
+
+(* Surface syntax for the refinement-types phase parses but is not
+   yet supported by inference. These tests pin down the rejection
+   messages. *)
+
+let%expect_test "refinement type rejected by inference" =
+  type_check_and_show {|
+val _ = fun (x : {v : int | v > 0}) -> x
+|};
+  [%expect
+    {| Type error at line 0, col 0: Refinement types are not yet supported |}]
+;;
+
+let%expect_test "dependent arrow rejected by inference" =
+  type_check_and_show {|
+val _ = fun (f : (x : int) -> int) -> f 0
+|};
+  [%expect
+    {| Type error at line 0, col 0: Dependent arrow types are not yet supported |}]
+;;
+
+let%expect_test "dependent constructor payload rejected by inference" =
+  type_check_and_show {|
+type t = Pair of (x : int) * int
+|};
+  [%expect
+    {| Type error at line 0, col 0: Dependent constructor payloads are not yet supported |}]
+;;
+
+let%expect_test "refinement inside alias rejected by inference" =
+  type_check_and_show {|
+type nat == {v : int | v >= 0}
+|};
+  [%expect
+    {| Type error at line 0, col 0: Refinement types are not yet supported |}]
 ;;

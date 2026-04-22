@@ -60,7 +60,7 @@ val _ = fun o ->
   [%expect
     {|
     Type error at line 4, col 2: Pattern match is not exhaustive.
-    Example value not matched: Some _ |}]
+    Example value not matched: Some (_) |}]
 ;;
 
 let%expect_test "exhaustive: option both cases" =
@@ -70,7 +70,7 @@ type 'a option = None | Some of 'a
 val _ = fun o ->
   match o with
   | None -> 0
-  | Some _ -> 1
+  | Some (_) -> 1
   end
 |};
   [%expect
@@ -147,8 +147,8 @@ type 'a option = None | Some of 'a
 val _ = fun (x : (int option) option) ->
   match x with
   | None -> 0
-  | Some None -> 1
-  | Some (Some _) -> 2
+  | Some (None) -> 1
+  | Some (Some (_)) -> 2
   end
 |};
   [%expect
@@ -166,19 +166,19 @@ type 'a option = None | Some of 'a
 val _ = fun (x : (int option) option) ->
   match x with
   | None -> 0
-  | Some (Some _) -> 2
+  | Some (Some (_)) -> 2
   end
 |};
   [%expect
     {|
     Type error at line 4, col 2: Pattern match is not exhaustive.
-    Example value not matched: Some None |}]
+    Example value not matched: Some (None) |}]
 ;;
 
 let%expect_test "non-exhaustive: val binding with constructor pattern" =
   type_check_and_show {|
 type 'a option = None | Some of 'a
-val (Some x) = Some 42
+val (Some (x)) = Some (42)
 |};
   [%expect
     {|
@@ -189,7 +189,7 @@ val (Some x) = Some 42
 let%expect_test "non-exhaustive: lambda parameter" =
   type_check_and_show {|
 type 'a option = None | Some of 'a
-val _ = fun (Some x) -> x
+val _ = fun (Some (x)) -> x
 |};
   [%expect
     {|
@@ -200,7 +200,7 @@ val _ = fun (Some x) -> x
 let%expect_test "non-exhaustive: val f param" =
   type_check_and_show {|
 type 'a option = None | Some of 'a
-val unwrap (Some x) = x
+val unwrap (Some (x)) = x
 |};
   [%expect
     {|
@@ -213,7 +213,7 @@ let%expect_test "non-exhaustive: let binding" =
     {|
 type 'a option = None | Some of 'a
 val _ =
-  let Some x = Some 42 in
+  let Some (x) = Some (42) in
   x
 |};
   [%expect
@@ -267,13 +267,13 @@ type 'a option = None | Some of 'a
 val _ = fun (x : (int option) option) ->
   match x with
   | None -> 0
-  | Some None -> 1
+  | Some (None) -> 1
   end
 |};
   [%expect
     {|
     Type error at line 4, col 2: Pattern match is not exhaustive.
-    Example value not matched: Some (Some _) |}]
+    Example value not matched: Some (Some (_)) |}]
 ;;
 
 let%expect_test "non-exhaustive: wildcard column in witness path" =
@@ -296,7 +296,7 @@ let%expect_test "non-exhaustive: wildcard in specialize" =
 type 'a option = None | Some of 'a
 val _ = fun (p : bool option * int) ->
   match p with
-  | (Some true, _) -> 1
+  | (Some (true), _) -> 1
   | (_, 0) -> 2
   | (None, _) -> 3
   end
@@ -304,5 +304,5 @@ val _ = fun (p : bool option * int) ->
   [%expect
     {|
     Type error at line 4, col 2: Pattern match is not exhaustive.
-    Example value not matched: (Some false, _) |}]
+    Example value not matched: (Some (false), _) |}]
 ;;

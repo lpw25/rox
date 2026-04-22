@@ -31,9 +31,7 @@ let head_eq h1 h2 =
 let head_arity env = function
   | H_con id ->
     let info = Env.find_constructor id env in
-    (match info.con_arg with
-     | Some _ -> 1
-     | None -> 0)
+    List.length info.args
   | H_tuple n -> n
   (* [H_int] never reaches here: [int] has an [Infinite] signature, so
      literal heads are never iterated through [try_each] or taken from
@@ -49,13 +47,9 @@ let rec of_pattern env (p : Ast.pattern Ast.located) : sp =
   | Lit (Int n) -> Con (H_int n, [])
   | Lit (Bool b) -> Con (H_bool b, [])
   | Lit Unit -> Con (H_unit, [])
-  | Con (name, None) ->
+  | Con (name, args) ->
     (match Env.lookup_constructor name env with
-     | Some info -> Con (H_con info.con_ident, [])
-     | None -> assert false [@coverage off])
-  | Con (name, Some arg) ->
-    (match Env.lookup_constructor name env with
-     | Some info -> Con (H_con info.con_ident, [ of_pattern env arg ])
+     | Some info -> Con (H_con info.ident, List.map (of_pattern env) args)
      | None -> assert false [@coverage off])
   | Tuple ps -> Con (H_tuple (List.length ps), List.map (of_pattern env) ps)
   | Constraint (p, _) -> of_pattern env p
@@ -77,12 +71,12 @@ let signature env ty =
      pattern, which forces the column's type to a concrete shape. *)
   | Types.Arrow _ | Types.Var _ | Types.Univar _ -> assert false [@coverage off]
   | Types.Constr c ->
-    let info = Env.find_type c.constr_id env in
-    (match info.type_kind with
+    let info = Env.find_type c.id env in
+    (match info.kind with
      | Env.Variant cons ->
-       Finite (List.map (fun (ci : _ Env.constructor_info) -> H_con ci.con_ident) cons)
+       Finite (List.map (fun (ci : _ Env.constructor_info) -> H_con ci.ident) cons)
      | Env.Abstract ->
-       (match Ident.name c.constr_id with
+       (match Ident.name c.id with
         | "bool" -> Finite [ H_bool true; H_bool false ]
         | "unit" -> Finite [ H_unit ]
         | _ -> Infinite)
@@ -94,14 +88,13 @@ let sub_types env ty head =
   match head with
   | H_con id ->
     let con_info = Env.find_constructor id env in
-    (match con_info.con_arg with
-     | None -> []
-     | Some arg_ty ->
-       (match ty with
-        | Types.Constr c ->
-          let type_info = Env.find_type c.constr_id env in
-          [ Unify.substitute type_info.type_params c.constr_args arg_ty ]
-        | _ -> assert false [@coverage off]))
+    (match ty with
+     | Types.Constr c ->
+       let type_info = Env.find_type c.id env in
+       List.map
+         (fun arg_ty -> Unify.substitute type_info.params c.args arg_ty)
+         con_info.args
+     | _ -> assert false [@coverage off])
   | H_tuple _ ->
     (match ty with
      | Types.Tuple tys -> tys
@@ -215,14 +208,10 @@ let rec string_of_sp p =
   | Con (H_bool false, []) -> "false"
   | Con (H_unit, []) -> "()"
   | Con (H_con id, []) -> Ident.name id
-  | Con (H_con id, [ arg ]) -> Ident.name id ^ " " ^ paren_if_app arg
+  | Con (H_con id, args) ->
+    Ident.name id ^ " (" ^ String.concat ", " (List.map string_of_sp args) ^ ")"
   | Con (H_tuple _, args) -> "(" ^ String.concat ", " (List.map string_of_sp args) ^ ")"
   | Con _ -> assert false [@coverage off]
-
-and paren_if_app p =
-  match p with
-  | Con (H_con _, _ :: _) -> "(" ^ string_of_sp p ^ ")"
-  | _ -> string_of_sp p
 ;;
 
 let check env loc ty patterns =

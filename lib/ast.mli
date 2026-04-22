@@ -20,14 +20,6 @@ type 'a located =
   }
 [@@deriving sexp, compare]
 
-(** Type expressions as written in source code *)
-type type_expr =
-  | Var of string
-  | Con of string * type_expr list
-  | Arrow of type_expr * type_expr
-  | Tuple of type_expr list
-[@@deriving sexp, compare]
-
 (** Literal values *)
 type literal =
   | Int of int
@@ -35,18 +27,36 @@ type literal =
   | Unit
 [@@deriving sexp, compare]
 
-(** Patterns for pattern matching and let bindings *)
-type pattern =
+(** Type expressions, patterns, expressions, and formulas form a mutually
+    recursive family: refinement types [{v : τ | φ}] embed formulas;
+    formulas embed expressions (as atoms and as equality arguments);
+    expressions embed patterns; patterns embed type expressions via
+    [Constraint]. *)
+
+type type_expr =
+  | Var of string
+  | Con of string * type_expr list
+  | Arrow of string option * type_expr * type_expr
+  (** Function type [τ → σ] or dependent [(x : τ) → σ]. The [string option]
+      is the optional binder name ([None] for non-dependent). *)
+  | Tuple of type_expr list
+  | Refine of string * type_expr * formula located
+  (** Refinement type [{v : τ | φ}]. [φ] is a formula whose atoms must
+      type-check at [bool] under [v : τ] (well-formedness is checked in
+      phase 4 of the refinement-types plan). *)
+
+and pattern =
   | Var of string
   | Any
   | Lit of literal
-  | Con of string * pattern located option
+  | Con of string * pattern located list
+  (** Constructor pattern. [[]] is a 0-ary constructor (no parens in source);
+      [[p]] is a 1-arg constructor (parenthesised as [C (p)]); multi-arg
+      constructors carry one sub-pattern per component. *)
   | Tuple of pattern located list
   | Constraint of pattern located * type_expr
-[@@deriving sexp, compare]
 
-(** Expressions *)
-type expr =
+and expr =
   | Var of string
   | Lit of literal
   | App of expr located * expr located
@@ -54,16 +64,52 @@ type expr =
   | Let of pattern located * pattern located list * expr located * expr located
   | Let_rec of string * pattern located list * expr located * expr located
   | Tuple of expr located list
-  | Con of string * expr located option
+  | Con of string * expr located list
+  (** Constructor application. [[]] = zero-arg, [[e]] = one arg (written
+      [C (e)] in source), multi-arg carries one expression per component. *)
   | If of expr located * expr located * expr located
   | Match of expr located * (pattern located * expr located) list
   | Constraint of expr located * type_expr
+
+(** Refinement-predicate formula grammar, matching [docs/refinements.md].
+    Atoms are bool-typed Rox expressions; [F_eq] is the logical
+    (polymorphic) equality distinct from the language-level [=]. *)
+and formula =
+  | Atom of expr located
+  | Eq of expr located * expr located
+  | And of formula located * formula located
+  | Or of formula located * formula located
+  | Not of formula located
+  | Implies of formula located * formula located
 [@@deriving sexp, compare]
 
-(** Type constructor declaration *)
+(** Variance annotation on a type parameter. [None] means "infer". *)
+type variance =
+  | Covariant
+  | Contravariant
+[@@deriving sexp, compare]
+
+(** A type parameter with an optional variance annotation. *)
+type type_param =
+  { variance : variance option
+  ; name : string
+  }
+[@@deriving sexp, compare]
+
+(** One component of a constructor's payload. [name = Some x] binds [x]
+    for use in later components and in their refinement predicates. *)
+type con_component =
+  { name : string option
+  ; ty : type_expr
+  }
+[@@deriving sexp, compare]
+
+(** Type constructor declaration. [arg] is the (possibly empty) list of
+    payload components. A single [{ name = None; _ }] component is the
+    common "[C of τ]" form; multiple components form a product. *)
 type constructor_decl =
-  { con_name : string
-  ; con_arg : type_expr option
+  { name : string
+  ; arg : con_component list
   }
 [@@deriving sexp, compare]
 
@@ -75,23 +121,23 @@ type type_decl_kind =
 
 (** Type declaration *)
 type type_decl =
-  { type_name : string
-  ; type_params : string list
-  ; type_kind : type_decl_kind
+  { name : string
+  ; params : type_param list
+  ; kind : type_decl_kind
   }
 [@@deriving sexp, compare]
 
 (** Value declaration *)
 type val_decl =
-  | Val_bind of
-      { val_pat : pattern located
-      ; val_body : expr located
+  | Bind of
+      { pat : pattern located
+      ; body : expr located
       }
-  | Val_fun of
-      { val_rec : bool
-      ; val_name : string
-      ; val_params : pattern located list
-      ; val_body : expr located
+  | Fun of
+      { is_rec : bool
+      ; name : string
+      ; params : pattern located list
+      ; body : expr located
       }
 [@@deriving sexp, compare]
 

@@ -151,17 +151,30 @@ let%expect_test "logical operators" =
 
 (* Test delimiters *)
 let%expect_test "delimiters" =
-  tokenize_and_show "( ) , | -> * : ==";
+  tokenize_and_show "( ) { } , | -> * : == ==>";
   [%expect
     {|
     LPAREN
     RPAREN
+    LBRACE
+    RBRACE
     COMMA
     BAR
     ARROW
     TIMES
     COLON
     EQUALEQUAL
+    IMPLIES
+    EOF |}]
+;;
+
+let%expect_test "formula-specific tokens" =
+  tokenize_and_show "not true ==> false";
+  [%expect {|
+    NOT
+    TRUE
+    IMPLIES
+    FALSE
     EOF |}]
 ;;
 

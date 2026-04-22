@@ -19,8 +19,7 @@ let rec collect_vars_in_order acc ty =
   | Types.Univar { uid; subst = None } ->
     if List.mem_assoc uid acc then acc else acc @ [ uid, List.length acc ]
   | Types.Univar { subst = Some _; _ } -> assert false [@coverage off]
-  | Types.Constr { constr_args; _ } ->
-    List.fold_left collect_vars_in_order acc constr_args
+  | Types.Constr { args; _ } -> List.fold_left collect_vars_in_order acc args
   | Types.Arrow (t1, t2) ->
     let acc = collect_vars_in_order acc t1 in
     collect_vars_in_order acc t2
@@ -38,9 +37,9 @@ let render_ty var_names ty =
     | Types.Univar { uid; subst = None } -> name_of_index (List.assoc uid var_names)
     | Types.Univar { subst = Some _; _ } ->
       failwith "unreachable: repr should have followed subst" [@coverage off]
-    | Types.Constr { constr_id; constr_args; _ } ->
-      let name = Ident.name constr_id in
-      (match constr_args with
+    | Types.Constr { id; args; _ } ->
+      let name = Ident.name id in
+      (match args with
        | [] -> name
        | [ arg ] ->
          (match Types.repr arg with
@@ -110,4 +109,24 @@ let string_of_scheme (scheme : Types.scheme) =
            scheme.quantified)
     in
     quant_str ^ ". " ^ body_str
+;;
+
+(** String representation of a constructor's signature. *)
+let string_of_constructor ~params ~args ~result =
+  let var_names = List.mapi (fun i (uv : Types.univar) -> uv.uid, i) params in
+  let var_names = List.fold_left collect_vars_in_order var_names args in
+  let var_names = collect_vars_in_order var_names result in
+  let result_str = render_ty var_names result in
+  match args with
+  | [] -> result_str
+  | _ ->
+    let arg_strs =
+      List.map
+        (fun t ->
+          match Types.repr t with
+          | Types.Arrow _ | Types.Tuple _ -> "(" ^ render_ty var_names t ^ ")"
+          | _ -> render_ty var_names t)
+        args
+    in
+    String.concat " * " arg_strs ^ " -> " ^ result_str
 ;;

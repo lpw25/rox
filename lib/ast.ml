@@ -24,95 +24,109 @@ type 'a located =
   }
 [@@deriving sexp, compare]
 
-(** Type expressions as written in source code *)
-type type_expr =
-  | Var of string (** Type variable: 'a *)
-  | Con of string * type_expr list (** Type constructor: int, 'a list, ('a, 'b) result *)
-  | Arrow of type_expr * type_expr (** Function type: t1 -> t2 *)
-  | Tuple of type_expr list (** Tuple type: t1 * t2 * ... *)
-[@@deriving sexp, compare]
-
 (** Literal values *)
 type literal =
-  | Int of int (** Integer literal *)
-  | Bool of bool (** Boolean literal *)
-  | Unit (** Unit literal () *)
+  | Int of int
+  | Bool of bool
+  | Unit
 [@@deriving sexp, compare]
 
-(** Patterns for pattern matching and let bindings *)
-type pattern =
-  | Var of string (** Variable binding: x *)
-  | Any (** Wildcard: _ *)
-  | Lit of literal (** Literal pattern: 42, true *)
-  | Con of string * pattern located option (** Constructor pattern: Some p, None *)
-  | Tuple of pattern located list (** Tuple pattern: (p1, p2, ...) *)
-  | Constraint of pattern located * type_expr (** Type annotation: (p : t) *)
-[@@deriving sexp, compare]
+(** Type expressions, patterns, and expressions form a mutually recursive
+    family: refinement types embed expressions; expressions embed patterns;
+    patterns embed type expressions. *)
 
-(** Expressions *)
-type expr =
-  | Var of string (** Variable reference: x *)
-  | Lit of literal (** Literal: 42, true, () *)
-  | App of expr located * expr located (** Application: e1 e2 *)
-  | Fun of pattern located * expr located (** Lambda: fun p -> e *)
+type type_expr =
+  | Var of string
+  | Con of string * type_expr list
+  | Arrow of string option * type_expr * type_expr
+  | Tuple of type_expr list
+  | Refine of string * type_expr * formula located
+
+and pattern =
+  | Var of string
+  | Any
+  | Lit of literal
+  | Con of string * pattern located list
+  | Tuple of pattern located list
+  | Constraint of pattern located * type_expr
+
+and expr =
+  | Var of string
+  | Lit of literal
+  | App of expr located * expr located
+  | Fun of pattern located * expr located
   | Let of pattern located * pattern located list * expr located * expr located
-  (** Let binding: let p [p1 p2 ...] = e1 in e2 *)
   | Let_rec of string * pattern located list * expr located * expr located
-  (** Recursive let: let rec f [p1 p2 ...] = e1 in e2 *)
-  | Tuple of expr located list (** Tuple: (e1, e2, ...) *)
-  | Con of string * expr located option (** Constructor: Some e, None *)
+  | Tuple of expr located list
+  | Con of string * expr located list
   | If of expr located * expr located * expr located
-  (** Conditional: if e1 then e2 else e3 *)
   | Match of expr located * (pattern located * expr located) list
-  (** Pattern match: match e with p1 -> e1 | p2 -> e2 *)
-  | Constraint of expr located * type_expr (** Type annotation: (e : t) *)
+  | Constraint of expr located * type_expr
+
+and formula =
+  | Atom of expr located
+  | Eq of expr located * expr located
+  | And of formula located * formula located
+  | Or of formula located * formula located
+  | Not of formula located
+  | Implies of formula located * formula located
 [@@deriving sexp, compare]
 
-(** Type constructor declaration *)
+type variance =
+  | Covariant
+  | Contravariant
+[@@deriving sexp, compare]
+
+type type_param =
+  { variance : variance option
+  ; name : string
+  }
+[@@deriving sexp, compare]
+
+type con_component =
+  { name : string option
+  ; ty : type_expr
+  }
+[@@deriving sexp, compare]
+
 type constructor_decl =
-  { con_name : string (** Constructor name *)
-  ; con_arg : type_expr option (** Optional argument type *)
+  { name : string
+  ; arg : con_component list
   }
 [@@deriving sexp, compare]
 
-(** The body of a type declaration *)
 type type_decl_kind =
-  | Variant of constructor_decl list (** Algebraic data type *)
-  | Alias of type_expr (** Type alias: type t == type_expr *)
+  | Variant of constructor_decl list
+  | Alias of type_expr
 [@@deriving sexp, compare]
 
-(** Type declaration *)
 type type_decl =
-  { type_name : string (** Type name *)
-  ; type_params : string list (** Type parameters: ['a; 'b] *)
-  ; type_kind : type_decl_kind (** Variant or alias *)
+  { name : string
+  ; params : type_param list
+  ; kind : type_decl_kind
   }
 [@@deriving sexp, compare]
 
-(** Value declaration *)
 type val_decl =
-  | Val_bind of
-      { val_pat : pattern located (** The binding pattern *)
-      ; val_body : expr located (** The expression body *)
+  | Bind of
+      { pat : pattern located
+      ; body : expr located
       }
-  | Val_fun of
-      { val_rec : bool (** Whether this is recursive *)
-      ; val_name : string (** Function name *)
-      ; val_params : pattern located list (** Function parameters *)
-      ; val_body : expr located (** The expression body *)
+  | Fun of
+      { is_rec : bool
+      ; name : string
+      ; params : pattern located list
+      ; body : expr located
       }
 [@@deriving sexp, compare]
 
-(** Top-level declarations *)
 type declaration =
-  | Type of type_decl located (** Type definition *)
-  | Val of val_decl located (** Value binding *)
+  | Type of type_decl located
+  | Val of val_decl located
 [@@deriving sexp, compare]
 
-(** A program is a list of declarations *)
 type program = declaration list [@@deriving sexp, compare]
 
 [@@@coverage on]
 
-(** Pretty-print a program for testing (simple sexp output) *)
-let show_program prog = Sexplib.Sexp.to_string_hum (sexp_of_program prog)
+let show_program prog = Sexplib0.Sexp.to_string_hum (sexp_of_program prog)

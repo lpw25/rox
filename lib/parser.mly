@@ -25,14 +25,29 @@ let rec make_fun pats body =
 (* Helpers to disambiguate constructors shared across types *)
 let te_var s : Ast.type_expr = Var s
 let te_con s : Ast.type_expr = Con (s, [])
-let te_arrow a b : Ast.type_expr = Arrow (a, b)
+let te_arrow name a b : Ast.type_expr = Arrow (name, a, b)
 let te_tuple ts : Ast.type_expr = Tuple ts
 let te_app args name : Ast.type_expr = Con (name, args)
+let te_refine name ty body : Ast.type_expr = Refine (name, ty, body)
+
+let f_atom e : Ast.formula = Atom e
+let f_eq e1 e2 : Ast.formula = Eq (e1, e2)
+let f_and f1 f2 : Ast.formula = And (f1, f2)
+let f_or f1 f2 : Ast.formula = Or (f1, f2)
+let f_not f : Ast.formula = Not f
+let f_implies f1 f2 : Ast.formula = Implies (f1, f2)
+
+let cc_anon t : Ast.con_component = { name = None; ty = t }
+let cc_named n t : Ast.con_component = { name = Some n; ty = t }
+
+let tp_infer n : Ast.type_param = { variance = None; name = n }
+let tp_co n : Ast.type_param = { variance = Some Covariant; name = n }
+let tp_contra n : Ast.type_param = { variance = Some Contravariant; name = n }
 
 let pat_var s : Ast.pattern = Var s
 let pat_any : Ast.pattern = Any
 let pat_lit l : Ast.pattern = Lit l
-let pat_con n p : Ast.pattern = Con (n, p)
+let pat_con n ps : Ast.pattern = Con (n, ps)
 let pat_tuple ps : Ast.pattern = Tuple ps
 let pat_constraint p t : Ast.pattern = Constraint (p, t)
 
@@ -42,7 +57,7 @@ let e_app f x : Ast.expr = App (f, x)
 let e_let p ps e1 e2 : Ast.expr = Let (p, ps, e1, e2)
 let e_letrec n ps e1 e2 : Ast.expr = Let_rec (n, ps, e1, e2)
 let e_tuple es : Ast.expr = Tuple es
-let e_con n e : Ast.expr = Con (n, e)
+let e_con n es : Ast.expr = Con (n, es)
 let e_if c t f : Ast.expr = If (c, t, f)
 let e_match e cs : Ast.expr = Match (e, cs)
 let e_constraint e t : Ast.expr = Constraint (e, t)
@@ -59,25 +74,28 @@ let make_binop startpos endpos op_startpos op_endpos op_name e1 e2 =
 %token <string> TVAR
 %token <int> INT
 %token TRUE FALSE
-%token LET REC IN FUN MATCH WITH TYPE IF THEN ELSE OF VAL END
-%token EQUALEQUAL
-%token LPAREN RPAREN COMMA BAR ARROW EQUAL TIMES COLON
+%token LET REC IN FUN MATCH WITH TYPE IF THEN ELSE OF VAL END NOT
+%token EQUALEQUAL IMPLIES
+%token LPAREN RPAREN LBRACE RBRACE COMMA BAR ARROW EQUAL TIMES COLON
 %token PLUS MINUS DIV
 %token LT LE GT GE NEQ
 %token AND OR
 %token UNDERSCORE
 %token EOF
 
-(* Bare UIDENT (constructor without argument) has lower precedence than
-   tokens that can start an atomic_expr, so that UIDENT followed by an
-   atomic_expr is parsed as constructor application rather than as a
-   bare constructor followed by function application. *)
+(* Bare UIDENT (0-arg constructor) has lower precedence than LPAREN so
+   that [UIDENT LPAREN …] shifts into the [UIDENT (args)] rule rather
+   than reducing to a bare constructor followed by a separate atom. *)
 %nonassoc below_ATOMIC
-%nonassoc IDENT UIDENT INT TRUE FALSE LPAREN
+%nonassoc LPAREN
 
-(* Precedence for operators *)
+(* Precedence for operators. Formula connectives IMPLIES/OR/AND/NOT
+   sit below EQUAL; inside a refinement body they are the formula-level
+   rules, but in expression context they fall through to [binop_expr]. *)
+%right IMPLIES
 %right OR
 %right AND
+%nonassoc NOT
 %nonassoc EQUAL NEQ LT LE GT GE
 %left PLUS MINUS
 %left TIMES DIV
@@ -98,32 +116,24 @@ program:
 declaration:
   | TYPE td = located_type_decl
     { Type td }
-  | VAL name = IDENT EQUAL e = expr
+  | VAL name = IDENT EQUAL body = expr
     { Val (mk $startpos $endpos
-        (Val_fun
-          { val_rec = false; val_name = name; val_params = []; val_body = e })) }
-  | VAL name = IDENT ps = nonempty_list(atomic_pattern) EQUAL e = expr
+        ((Fun { is_rec = false; name; params = []; body }) : Ast.val_decl)) }
+  | VAL name = IDENT params = nonempty_list(atomic_pattern) EQUAL body = expr
     { Val (mk $startpos $endpos
-        (Val_fun
-          { val_rec = false; val_name = name; val_params = ps; val_body = e })) }
-  | VAL LPAREN p = pattern_inner RPAREN EQUAL e = expr
+        ((Fun { is_rec = false; name; params; body }) : Ast.val_decl)) }
+  | VAL LPAREN p = pattern_inner RPAREN EQUAL body = expr
     { Val (mk $startpos $endpos
-        (Val_bind
-          { val_pat = mk $startpos($2) $endpos($4) p
-          ; val_body = e })) }
-  | VAL UNDERSCORE EQUAL e = expr
+        (Bind { pat = mk $startpos($2) $endpos($4) p; body })) }
+  | VAL UNDERSCORE EQUAL body = expr
     { Val (mk $startpos $endpos
-        (Val_bind
-          { val_pat = mk $startpos($2) $endpos($2) pat_any
-          ; val_body = e })) }
-  | VAL REC name = IDENT EQUAL e = expr
+        (Bind { pat = mk $startpos($2) $endpos($2) pat_any; body })) }
+  | VAL REC name = IDENT EQUAL body = expr
     { Val (mk $startpos $endpos
-        (Val_fun
-          { val_rec = true; val_name = name; val_params = []; val_body = e })) }
-  | VAL REC name = IDENT ps = nonempty_list(atomic_pattern) EQUAL e = expr
+        ((Fun { is_rec = true; name; params = []; body }) : Ast.val_decl)) }
+  | VAL REC name = IDENT params = nonempty_list(atomic_pattern) EQUAL body = expr
     { Val (mk $startpos $endpos
-        (Val_fun
-          { val_rec = true; val_name = name; val_params = ps; val_body = e })) }
+        ((Fun { is_rec = true; name; params; body }) : Ast.val_decl)) }
 
 (* Type declarations *)
 located_type_decl:
@@ -131,19 +141,25 @@ located_type_decl:
 
 type_decl_body:
   | name = IDENT EQUAL cs = constructor_decls
-    { { type_name = name; type_params = []; type_kind = Variant cs } }
-  | tv = TVAR name = IDENT EQUAL cs = constructor_decls
-    { { type_name = name; type_params = [tv]; type_kind = Variant cs } }
-  | LPAREN tvs = separated_nonempty_list(COMMA, TVAR) RPAREN
+    { ({ name; params = []; kind = Variant cs } : Ast.type_decl) }
+  | p = type_param name = IDENT EQUAL cs = constructor_decls
+    { ({ name; params = [p]; kind = Variant cs } : Ast.type_decl) }
+  | LPAREN params = separated_nonempty_list(COMMA, type_param) RPAREN
     name = IDENT EQUAL cs = constructor_decls
-    { { type_name = name; type_params = tvs; type_kind = Variant cs } }
+    { ({ name; params; kind = Variant cs } : Ast.type_decl) }
   | name = IDENT EQUALEQUAL t = type_expr
-    { { type_name = name; type_params = []; type_kind = Alias t } }
-  | tv = TVAR name = IDENT EQUALEQUAL t = type_expr
-    { { type_name = name; type_params = [tv]; type_kind = Alias t } }
-  | LPAREN tvs = separated_nonempty_list(COMMA, TVAR) RPAREN
+    { ({ name; params = []; kind = Alias t } : Ast.type_decl) }
+  | p = type_param name = IDENT EQUALEQUAL t = type_expr
+    { ({ name; params = [p]; kind = Alias t } : Ast.type_decl) }
+  | LPAREN params = separated_nonempty_list(COMMA, type_param) RPAREN
     name = IDENT EQUALEQUAL t = type_expr
-    { { type_name = name; type_params = tvs; type_kind = Alias t } }
+    { ({ name; params; kind = Alias t } : Ast.type_decl) }
+
+(* Type parameters with optional variance annotations *)
+type_param:
+  | tv = TVAR          { tp_infer tv }
+  | PLUS tv = TVAR     { tp_co tv }
+  | MINUS tv = TVAR    { tp_contra tv }
 
 (* Constructor declarations with optional leading BAR *)
 constructor_decls:
@@ -151,29 +167,47 @@ constructor_decls:
 
 constructor_decl:
   | name = UIDENT
-    { { con_name = name; con_arg = None } }
-  | name = UIDENT OF t = constructor_arg_type
-    { { con_name = name; con_arg = Some t } }
+    { ({ name; arg = [] } : Ast.constructor_decl) }
+  | name = UIDENT OF arg = constructor_payload
+    { ({ name; arg } : Ast.constructor_decl) }
 
 (*
-  Constructor argument types.
+  Constructor payloads.
+
+  [C of τ] is a single-component payload [[{None; τ}]].
+  [C of τ₁ * ... * τₙ] is a multi-component payload. Components may
+  bind names via [(x : τᵢ)] so later components can refer to [xᵢ]
+  (dependent products).
+*)
+constructor_payload:
+  | c = con_component TIMES cs = separated_nonempty_list(TIMES, con_component)
+    { c :: cs }
+  | c = con_component { [c] }
+
+(*
+  A constructor payload component's type is either a single [con_type_app]
+  or a (possibly nested) arrow of [con_type_app]s. Tuples are not allowed
+  at the top of a component's type because `*` is reserved for payload-
+  level product structure — use parens (`(t * u)`) or a declared tuple
+  type to embed a tuple inside a component.
+*)
+con_component:
+  | LPAREN x = IDENT COLON t = type_expr RPAREN
+    { cc_named x t }
+  | t = con_component_type
+    { cc_anon t }
+
+con_component_type:
+  | t1 = con_type_app ARROW t2 = con_component_type { te_arrow None t1 t2 }
+  | t = con_type_app { t }
+
+(*
+  Restricted constructor-arg type grammar.
   To avoid the RPAREN ambiguity between parenthesized types and
   multi-param type application, we parse constructor arg types with
   a restricted grammar that doesn't allow bare parenthesized types
   at the type_app level.
 *)
-constructor_arg_type:
-  | t = con_type_arrow { t }
-
-con_type_arrow:
-  | t1 = con_type_tuple ARROW t2 = con_type_arrow { te_arrow t1 t2 }
-  | t = con_type_tuple { t }
-
-con_type_tuple:
-  | t = con_type_app TIMES ts = separated_nonempty_list(TIMES, con_type_app)
-    { te_tuple (t :: ts) }
-  | t = con_type_app { t }
-
 con_type_app:
   | t = con_type_atom name = IDENT  { te_app [t] name }
   | t = con_type_atom { t }
@@ -182,13 +216,17 @@ con_type_atom:
   | tv = TVAR              { te_var tv }
   | name = IDENT           { te_con name }
   | LPAREN t = type_expr RPAREN { t }
+  | LBRACE x = IDENT COLON t = type_expr BAR f = formula RBRACE
+    { te_refine x t f }
 
 (* Full type expressions (used inside parenthesized contexts) *)
 type_expr:
   | t = type_expr_arrow { t }
 
 type_expr_arrow:
-  | t1 = type_expr_tuple ARROW t2 = type_expr_arrow { te_arrow t1 t2 }
+  | t1 = type_expr_tuple ARROW t2 = type_expr_arrow { te_arrow None t1 t2 }
+  | LPAREN x = IDENT COLON t1 = type_expr RPAREN ARROW t2 = type_expr_arrow
+    { te_arrow (Some x) t1 t2 }
   | t = type_expr_tuple { t }
 
 type_expr_tuple:
@@ -206,6 +244,8 @@ type_expr_atom:
   | tv = TVAR              { te_var tv }
   | name = IDENT           { te_con name }
   | LPAREN t = type_expr RPAREN { t }
+  | LBRACE x = IDENT COLON t = type_expr BAR f = formula RBRACE
+    { te_refine x t f }
 
 (* Expressions *)
 expr:
@@ -246,8 +286,6 @@ binop_expr:
   | e = app_expr                              { e }
 
 app_expr:
-  | name = UIDENT e = atomic_expr
-    { mk $startpos $endpos (e_con name (Some e)) }
   | f = app_expr e = atomic_expr
     { mk $startpos $endpos (e_app f e) }
   | e = atomic_expr { e }
@@ -255,7 +293,9 @@ app_expr:
 atomic_expr:
   | name = IDENT                   { mk $startpos $endpos (e_var name) }
   | name = UIDENT  %prec below_ATOMIC
-    { mk $startpos $endpos (e_con name None) }
+    { mk $startpos $endpos (e_con name []) }
+  | name = UIDENT LPAREN es = separated_nonempty_list(COMMA, expr) RPAREN
+    { mk $startpos $endpos (e_con name es) }
   | n = INT                        { mk $startpos $endpos (e_lit (Int n)) }
   | TRUE                           { mk $startpos $endpos (e_lit (Bool true)) }
   | FALSE                          { mk $startpos $endpos (e_lit (Bool false)) }
@@ -268,8 +308,6 @@ atomic_expr:
 
 (* Patterns *)
 pattern:
-  | name = UIDENT p = atomic_pattern
-    { mk $startpos $endpos (pat_con name (Some p)) }
   | p = atomic_pattern { p }
 
 atomic_pattern:
@@ -285,8 +323,10 @@ atomic_pattern:
     { mk $startpos $endpos (pat_lit (Bool false)) }
   | LPAREN RPAREN
     { mk $startpos $endpos (pat_lit Unit) }
-  | name = UIDENT
-    { mk $startpos $endpos (pat_con name None) }
+  | name = UIDENT  %prec below_ATOMIC
+    { mk $startpos $endpos (pat_con name []) }
+  | name = UIDENT LPAREN ps = separated_nonempty_list(COMMA, pattern) RPAREN
+    { mk $startpos $endpos (pat_con name ps) }
   | LPAREN p = pattern_inner RPAREN
     { mk $startpos $endpos p }
 
@@ -296,3 +336,52 @@ pattern_inner:
   | p = pattern COLON t = type_expr
     { pat_constraint p t }
   | p = pattern { p.Ast.value }
+
+(*
+  Formula grammar used inside refinement bodies. Formulas are
+  quantifier-free predicates (see docs/refinements.md): atoms (bool-
+  typed terms), logical equality [t = t] (polymorphic, distinct from
+  the language-level [=] which is int-only), and the connectives
+  [&&]/[||]/[not]/[==>].
+
+  [term] is a sub-expression grammar that excludes [&&], [||], [=],
+  and [==>] at top level so those tokens are always consumed by the
+  enclosing formula rules.
+*)
+formula:
+  | f1 = formula IMPLIES f2 = formula
+    { mk $startpos $endpos (f_implies f1 f2) }
+  | f1 = formula OR f2 = formula
+    { mk $startpos $endpos (f_or f1 f2) }
+  | f1 = formula AND f2 = formula
+    { mk $startpos $endpos (f_and f1 f2) }
+  | NOT f = formula  %prec NOT
+    { mk $startpos $endpos (f_not f) }
+  | t1 = term EQUAL t2 = term
+    { mk $startpos $endpos (f_eq t1 t2) }
+  | t = term
+    { mk $startpos $endpos (f_atom t) }
+
+term:
+  | e1 = term PLUS e2 = term
+    { make_binop $startpos $endpos $startpos($2) $endpos($2) "+" e1 e2 }
+  | e1 = term MINUS e2 = term
+    { make_binop $startpos $endpos $startpos($2) $endpos($2) "-" e1 e2 }
+  | e1 = term TIMES e2 = term
+    { make_binop $startpos $endpos $startpos($2) $endpos($2) "*" e1 e2 }
+  | e1 = term DIV e2 = term
+    { make_binop $startpos $endpos $startpos($2) $endpos($2) "/" e1 e2 }
+  | e1 = term NEQ e2 = term
+    { make_binop $startpos $endpos $startpos($2) $endpos($2) "<>" e1 e2 }
+  | e1 = term LT e2 = term
+    { make_binop $startpos $endpos $startpos($2) $endpos($2) "<" e1 e2 }
+  | e1 = term LE e2 = term
+    { make_binop $startpos $endpos $startpos($2) $endpos($2) "<=" e1 e2 }
+  | e1 = term GT e2 = term
+    { make_binop $startpos $endpos $startpos($2) $endpos($2) ">" e1 e2 }
+  | e1 = term GE e2 = term
+    { make_binop $startpos $endpos $startpos($2) $endpos($2) ">=" e1 e2 }
+  | MINUS e = app_expr
+    { make_binop $startpos $endpos $startpos($1) $endpos($1) "-"
+        (mk $startpos($1) $startpos($1) (e_lit (Int 0))) e }
+  | e = app_expr { e }

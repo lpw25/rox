@@ -15,8 +15,8 @@ and univar =
 
 (** A type constructor application, with mutable expansion for aliases *)
 and constr =
-  { constr_id : Ident.type_ident
-  ; constr_args : ty list
+  { id : Ident.type_ident
+  ; args : ty list
   ; mutable expansion : ty option
   }
 

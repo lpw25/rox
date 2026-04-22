@@ -25,6 +25,8 @@ let string_of_token = function
   | Parser.OF -> "OF"
   | Parser.LPAREN -> "LPAREN"
   | Parser.RPAREN -> "RPAREN"
+  | Parser.LBRACE -> "LBRACE"
+  | Parser.RBRACE -> "RBRACE"
   | Parser.COMMA -> "COMMA"
   | Parser.BAR -> "BAR"
   | Parser.ARROW -> "ARROW"
@@ -46,6 +48,8 @@ let string_of_token = function
 
   | Parser.COLON -> "COLON"
   | Parser.EQUALEQUAL -> "EQUALEQUAL"
+  | Parser.IMPLIES -> "IMPLIES"
+  | Parser.NOT -> "NOT"
   | Parser.EOF -> "EOF"
 
 let keyword_or_ident s =
@@ -63,6 +67,7 @@ let keyword_or_ident s =
   | "of" -> OF
   | "val" -> VAL
   | "end" -> END
+  | "not" -> NOT
   | "true" -> TRUE
   | "false" -> FALSE
   | _ -> IDENT s
@@ -84,6 +89,7 @@ rule token = parse
   | digit+ as n        { INT (int_of_string n) }
   | '\'' (lower ident_char* as s) { TVAR ("'" ^ s) }
   | "->"               { ARROW }
+  | "==>"              { IMPLIES }
   | "=="               { EQUALEQUAL }
   | "&&"               { AND }
   | "||"               { OR }
@@ -100,6 +106,8 @@ rule token = parse
   | '>'                { GT }
   | '('                { LPAREN }
   | ')'                { RPAREN }
+  | '{'                { LBRACE }
+  | '}'                { RBRACE }
   | ','                { COMMA }
   | '|'                { BAR }
   | ':'                { COLON }

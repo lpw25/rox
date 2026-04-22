@@ -17,8 +17,8 @@ and univar =
 
 (** A type constructor application, with mutable expansion for aliases *)
 and constr =
-  { constr_id : Ident.type_ident
-  ; constr_args : ty list
+  { id : Ident.type_ident
+  ; args : ty list
   ; mutable expansion : ty option (** Cached alias expansion *)
   }
 
@@ -41,7 +41,7 @@ type scheme =
 [@@@coverage on]
 
 (** Create a Constr type *)
-let constr id args = Constr { constr_id = id; constr_args = args; expansion = None }
+let constr id args = Constr { id; args; expansion = None }
 
 (** Global counter for generating fresh type variables *)
 let type_var_counter = ref 0

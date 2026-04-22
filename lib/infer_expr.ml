@@ -14,8 +14,7 @@ let rec is_fun (e : Ast.expr) =
 let rec is_value (e : Ast.expr) =
   match e with
   | Var _ | Lit _ | Fun _ -> true
-  | Con (_, None) -> true
-  | Con (_, Some arg) -> is_value arg.value
+  | Con (_, args) -> List.for_all (fun e -> is_value e.Ast.value) args
   | Tuple es -> List.for_all (fun e -> is_value e.Ast.value) es
   | Constraint (e, _) -> is_value e.value
   | Let (_, params, def, body) ->
@@ -33,7 +32,7 @@ let add_pattern_bindings env bindings =
   List.fold_left
     (fun env (name, ty) ->
       let _, env =
-        Env.add_value { value_ident = name; value_scheme = Types.mono ty } env
+        Env.add_value { ident = name; scheme = Types.mono ty } env
       in
       env)
     env
@@ -57,7 +56,7 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
   match expr.value with
   | Var name ->
     (match Env.lookup_value name env with
-     | Some info -> Unify.instantiate env info.value_scheme
+     | Some info -> Unify.instantiate env info.scheme
      | None ->
        raise (Infer_error.type_error loc (Printf.sprintf "Undefined variable: %s" name)))
   | Lit (Int _) -> Infer_pattern.lookup_type_by_name env "int"
@@ -108,7 +107,7 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
         (fun env (name, ty) ->
           let binding_scheme = Types.poly expr_scheme.quantified ty in
           let _, env =
-            Env.add_value { value_ident = name; value_scheme = binding_scheme } env
+            Env.add_value { ident = name; scheme = binding_scheme } env
           in
           env)
         env
@@ -120,42 +119,44 @@ and infer_expr env (expr : Ast.expr Ast.located) : Types.ty =
     then raise (Infer_error.type_error e1.loc "Recursive definitions must be functions");
     let tv = Env.fresh_var env in
     let rec_info, inner_env =
-      Env.add_value { value_ident = name; value_scheme = Types.mono tv } env
+      Env.add_value { ident = name; scheme = Types.mono tv } env
     in
     let inner_env = Env.enter_level inner_env in
     let e1_ty = infer_fun inner_env params e1 in
     unify_expr inner_env loc tv e1_ty;
     let gen_scheme = Unify.generalize env tv in
-    let env =
-      Env.set_value { value_ident = rec_info.value_ident; value_scheme = gen_scheme } env
-    in
+    let env = Env.set_value { ident = rec_info.ident; scheme = gen_scheme } env in
     infer_expr env e2
   | Tuple es ->
     let tys = List.map (infer_expr env) es in
     Types.Tuple tys
-  | Con (name, arg) ->
+  | Con (name, args) ->
     (match Env.lookup_constructor name env with
      | None ->
        raise
          (Infer_error.type_error loc (Printf.sprintf "Undefined constructor: %s" name))
      | Some con_info ->
-       let fresh_arg, fresh_result = Unify.instantiate_constructor env con_info in
-       (match fresh_arg, arg with
-        | None, None -> fresh_result
-        | Some fa, Some arg_expr ->
-          let arg_ty = infer_expr env arg_expr in
-          unify_expr env loc fa arg_ty;
-          fresh_result
-        | None, Some _ ->
-          raise
-            (Infer_error.type_error
-               loc
-               (Printf.sprintf "Constructor %s does not take an argument" name))
-        | Some _, None ->
-          raise
-            (Infer_error.type_error
-               loc
-               (Printf.sprintf "Constructor %s requires an argument" name))))
+       let fresh_args, fresh_result = Unify.instantiate_constructor env con_info in
+       let expected = List.length fresh_args in
+       let got = List.length args in
+       if expected <> got
+       then
+         raise
+           (Infer_error.type_error
+              loc
+              (Printf.sprintf
+                 "Constructor %s expects %d argument%s but got %d"
+                 name
+                 expected
+                 (if expected = 1 then "" else "s")
+                 got));
+       List.iter2
+         (fun arg_expr fa ->
+           let arg_ty = infer_expr env arg_expr in
+           unify_expr env loc fa arg_ty)
+         args
+         fresh_args;
+       fresh_result)
   | If (cond, then_e, else_e) ->
     let cond_ty = infer_expr env cond in
     let bool_ty = Infer_pattern.lookup_type_by_name env "bool" in

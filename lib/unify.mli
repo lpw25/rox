@@ -20,11 +20,12 @@ val generalize : Env.t -> Types.ty -> Types.scheme
 (** Instantiate a type scheme with fresh type variables at the environment's level *)
 val instantiate : Env.t -> Types.scheme -> Types.ty
 
-(** Instantiate a constructor, returning (fresh_arg option, fresh_result) *)
+(** Instantiate a constructor, returning the list of fresh argument
+    types and the fresh result type. *)
 val instantiate_constructor
   :  Env.t
   -> Ident.constructor_ident Env.constructor_info
-  -> Types.ty option * Types.ty
+  -> Types.ty list * Types.ty
 
 (** Exposed for unit testing *)
 module For_testing : sig

@@ -2,29 +2,31 @@
 
 (** Information about a value binding *)
 type 'id value_info =
-  { value_ident : 'id
-  ; value_scheme : Types.scheme
+  { ident : 'id
+  ; scheme : Types.scheme
   }
 
 (** Information about a constructor *)
 type 'id constructor_info =
-  { con_ident : 'id
-  ; con_arg : Types.ty option
-  (** Optional argument type (contains univars from type_params) *)
-  ; con_result : Types.ty (** Result type (contains univars from type_params) *)
+  { ident : 'id
+  ; args : Types.ty list
+  (** Argument types in order ([] = 0-ary). Each carries univars from the
+      enclosing type's params. *)
+  ; result : Types.ty
+  (** Result type (contains univars from the enclosing type's params) *)
   }
 
 (** Kind of type definition *)
 type type_kind =
   | Abstract
   | Variant of Ident.constructor_ident constructor_info list
-  | Alias of Types.ty (** The alias body (contains univars from type_params) *)
+  | Alias of Types.ty (** The alias body (contains univars from [params]) *)
 
 (** Information about a type definition *)
 type 'id type_info =
-  { type_ident : 'id
-  ; type_params : Types.univar list
-  ; type_kind : type_kind
+  { ident : 'id
+  ; params : Types.univar list
+  ; kind : type_kind
   }
 
 (** The typing environment *)
@@ -75,8 +77,8 @@ type user_binding =
       }
   | User_constructor of
       { name : string
-      ; con_info : Ident.constructor_ident constructor_info
-      ; type_params : Types.univar list
+      ; info : Ident.constructor_ident constructor_info
+      ; params : Types.univar list
       }
 
 (** Record a user-visible value binding for display *)

@@ -16,6 +16,7 @@ rox/
 │   ├── level.ml(i)         Abstract Level.t for let-polymorphism and scope
 │   ├── ident.ml(i)         Identifier system with unique stamps and Ident.Map
 │   ├── ast.ml(i)           Abstract syntax tree
+│   ├── ast_print.ml(i)     Source-level pretty-printer for AST nodes
 │   ├── types.ml(i)         Internal type representation (ty, scheme, fresh_var, repr)
 │   ├── print.ml(i)         Type pretty-printing (string_of_ty, string_of_ty_pair)
 │   ├── env.ml(i)           Typing environment (values, types, constructors)
@@ -37,7 +38,8 @@ rox/
 │   ├── test_parser.ml(i)      Parser tests
 │   ├── test_unify.ml(i)       Unification tests
 │   ├── test_infer.ml(i)       Type inference tests
-│   └── test_exhaustive.ml(i)  Pattern exhaustiveness tests
+│   ├── test_exhaustive.ml(i)  Pattern exhaustiveness tests
+│   └── test_ast_print.ml(i)   Surface-syntax printer tests
 └── docs/
     └── syntax.md           Language specification (needs updating)
 ```
@@ -60,7 +62,8 @@ dune exec rox -- file.rox   # type-check a file
 
 - Jane Street style: `ppx_sexp_conv` and `ppx_compare` (not `ppx_deriving`)
 - `.ocamlformat`: `profile = janestreet`, `version = 0.26.2`
-- Snake_case constructors without type prefixes (`Var`, `Constr`, not `EVar`, `ECon`)
+- Use bare names for constructors and fields — no type-based prefixes. `Var`, `Atom`, `name`, `is_rec`, not `EVar`, `F_atom`, `con_name`, `val_rec`. Shared names across records in the same module (`type_expr.Var`, `pattern.Var`, `expr.Var`; `type_info.ident`, `constructor_info.ident`, etc.) are fine — warning 30 is disabled project-wide and type-directed disambiguation resolves uses. When OCaml keywords collide, pick a near-synonym (`ty` for `type`, `is_rec` for `rec`).
+- **Never disable warnings with local attributes.** No `[@@@warning "-NN"]` or `[@warning "-NN"]` in source files. Warning 30 (duplicate labels/constructors in mutually recursive types) is deliberately off in `lib/dune`'s flags because we rely on it; anything else stays on. If a warning genuinely needs to be disabled, do it globally in the dune flags — not lightly, and with a clear reason.
 - Constructor disambiguation via helper functions in `parser.mly` (e.g. `pat_var`, `e_lit`, `te_con`) because OCaml 4.14 lacks long constructor paths
 - Use `assert false` for unreachable code, not `failwith "unreachable"`
 - Use `Infer_error.type_error` for user-facing errors, not `failwith`
