@@ -22,10 +22,10 @@ type type_kind =
   | Variant of Ident.constructor_ident constructor_info list
   | Alias of Types.ty (** The alias body (contains univars from [params]) *)
 
-(** Information about a type definition *)
+(** Information about a type definition. *)
 type 'id type_info =
   { ident : 'id
-  ; params : Types.univar list
+  ; params : (Types.univar * Variance.t) list
   ; kind : type_kind
   }
 
@@ -34,6 +34,18 @@ type t
 
 (** Empty environment *)
 val empty : t
+
+(** The identifier of the built-in [int] type *)
+val int_ident : Ident.type_ident
+
+(** The identifier of the built-in [bool] type *)
+val bool_ident : Ident.type_ident
+
+(** The identifier of the built-in [unit] type *)
+val unit_ident : Ident.type_ident
+
+(** The initial environment, binding the built-in types and operations *)
+val initial : t
 
 (** Create an environment with level incremented by one *)
 val enter_level : t -> t
@@ -61,7 +73,15 @@ val set_value : Ident.value_ident value_info -> t -> t
 val add_type : string type_info -> t -> Ident.type_ident type_info * t
 
 (** Update an existing type definition's params and kind *)
-val set_type_kind : Ident.type_ident -> Types.univar list -> type_kind -> t -> t
+val set_type_kind
+  :  Ident.type_ident
+  -> (Types.univar * Variance.t) list
+  -> type_kind
+  -> t
+  -> t
+
+(** Update an existing type definition's parameter variances. *)
+val set_type_variance : Ident.type_ident -> Variance.t list -> t -> t
 
 (** Add a constructor, creating a fresh identifier *)
 val add_constructor
@@ -80,6 +100,10 @@ type user_binding =
       ; info : Ident.constructor_ident constructor_info
       ; params : Types.univar list
       }
+  | User_type of
+      { name : string
+      ; params : (Types.univar * Variance.t) list
+      }
 
 (** Record a user-visible value binding for display *)
 val add_user_value : string -> Types.scheme -> t -> t
@@ -90,6 +114,9 @@ val add_user_constructor
   -> Types.univar list
   -> t
   -> t
+
+(** Record a user-visible type definition for display *)
+val add_user_type : name:string -> params:(Types.univar * Variance.t) list -> t -> t
 
 (** Lookup a value by identifier *)
 val find_value : Ident.value_ident -> t -> Ident.value_ident value_info

@@ -4,7 +4,8 @@ exception Unification_error of Types.ty * Types.ty * string
 exception Scope_escape of Ident.type_ident
 
 (** Copy a type, replacing Univar nodes where subst is set.
-    Preserves physical sharing where possible. *)
+    Preserves physical sharing where possible. Refinement bodies are
+    preserved as-is: the formula is not rebuilt under instantiation. *)
 let rec copy ty =
   let ty = Types.repr ty in
   match ty with
@@ -24,24 +25,25 @@ let rec copy ty =
   | Types.Tuple ts ->
     let ts_copy = List.map copy ts in
     if List.for_all2 ( == ) ts ts_copy then ty else Types.Tuple ts_copy
+  | Types.Refine (v, inner, f) -> Types.Refine (v, copy inner, f)
 ;;
 
-(** Substitute each univar in [params] with the corresponding type in
-    [args], returning a freshly-built copy of [body]. *)
-let substitute params args body =
+(** Substitute each type parameter in [params] with the corresponding
+    type in [args], returning a freshly-built copy of [body]. *)
+let substitute (params : (Types.univar * Variance.t) list) args body =
   if params = []
   then body
   else (
-    List.iter2 (fun (uv : Types.univar) arg -> uv.subst <- Some arg) params args;
+    List.iter2 (fun ((uv : Types.univar), _) arg -> uv.subst <- Some arg) params args;
     let result = copy body in
-    List.iter (fun (uv : Types.univar) -> uv.subst <- None) params;
+    List.iter (fun ((uv : Types.univar), _) -> uv.subst <- None) params;
     result)
 ;;
 
 (** Expand a type alias. Substitutes the constr's args for the type
     params in the alias body, caching the result in the expansion
     field. *)
-let expand_alias (c : Types.constr) (params : Types.univar list) (body : Types.ty) =
+let expand_alias (c : Types.constr) params (body : Types.ty) =
   match c.expansion with
   | Some ty -> ty
   | None ->
@@ -88,6 +90,7 @@ let rec occurs_check (tvar : Types.type_var) ty =
   | Types.Constr c -> List.exists (occurs_check tvar) c.args
   | Types.Arrow (t1, t2) -> occurs_check tvar t1 || occurs_check tvar t2
   | Types.Tuple ts -> List.exists (occurs_check tvar) ts
+  | Types.Refine (_, inner, _) -> occurs_check tvar inner
 ;;
 
 exception Occurs
@@ -101,9 +104,7 @@ let rec expand_occurrences env (tvar : Types.type_var) ty =
   | Types.Var tv -> if tvar.id = tv.id then raise Occurs else ty
   | Types.Univar _ -> ty
   | Types.Constr c ->
-    (try
-       Types.constr c.id (List.map (expand_occurrences env tvar) c.args)
-     with
+    (try Types.constr c.id (List.map (expand_occurrences env tvar) c.args) with
      | Occurs ->
        (match try_expand env c with
         | Some expanded -> expand_occurrences env tvar expanded
@@ -111,6 +112,7 @@ let rec expand_occurrences env (tvar : Types.type_var) ty =
   | Types.Arrow (t1, t2) ->
     Types.Arrow (expand_occurrences env tvar t1, expand_occurrences env tvar t2)
   | Types.Tuple ts -> Types.Tuple (List.map (expand_occurrences env tvar) ts)
+  | Types.Refine (v, inner, f) -> Types.Refine (v, expand_occurrences env tvar inner, f)
 ;;
 
 (** Check if a type variable occurs in a type. If it does not occur
@@ -157,6 +159,7 @@ let update_level env (tvar : Types.type_var) ty =
     | Types.Tuple ts ->
       let ts' = loop_list target_level ts in
       if ts' == ts then ty else Types.Tuple ts'
+    | Types.Refine (v, inner, f) -> Types.Refine (v, loop target_level inner, f)
   and loop_list target_level tyl =
     match tyl with
     | [] -> []
@@ -167,6 +170,12 @@ let update_level env (tvar : Types.type_var) ty =
   in
   loop tvar.level ty
 ;;
+
+(** Lower the level of every variable in [ty] to [env]'s level, so that
+    [ty] is well-formed in [env]. Equivalent to unifying [ty] with a
+    fresh variable of [env], but implemented directly as a level update,
+    without binding anything. *)
+let lift env ty = update_level env (Env.fresh_type_var env) ty
 
 let unify_var env ~orig_t1 ~orig_t2 (tv : Types.type_var) t =
   assert (Env.bound_variable tv env);
@@ -187,7 +196,13 @@ let unify_var env ~orig_t1 ~orig_t2 (tv : Types.type_var) t =
   tv.binding <- Some t
 ;;
 
-(** Unify two types *)
+(** Unify two types. Refinements are transparent: [τ] and [{v : τ | φ}]
+    unify iff [τ] unifies with [τ]. The refinement body is not consulted.
+
+    Variable binding takes precedence over refinement peeling so that a
+    fresh unification variable binds to the full refined type (preserving
+    the refinement for printing and later subtyping). Only when matching
+    compound shapes against each other do we strip refinements. *)
 let rec unify env t1 t2 =
   if t1 == t2
   then ()
@@ -202,8 +217,7 @@ let rec unify env t1 t2 =
       | Types.Var tv1, Types.Var tv2 when tv1.id = tv2.id ->
         assert (Env.bound_variable tv1 env && Env.bound_variable tv2 env) [@coverage off]
       | Types.Var tv, t | t, Types.Var tv -> unify_var env ~orig_t1:t1 ~orig_t2:t2 tv t
-      | Types.Constr c1, Types.Constr c2
-        when c1.args = [] && Ident.equal c1.id c2.id ->
+      | Types.Constr c1, Types.Constr c2 when c1.args = [] && Ident.equal c1.id c2.id ->
         assert (Env.bound_ident c1.id env);
         assert (c2.args = [])
       | _ ->
@@ -214,6 +228,8 @@ let rec unify env t1 t2 =
          | Types.Var tv1, Types.Var tv2 when tv1.id = tv2.id ->
            assert (Env.bound_variable tv1 env && Env.bound_variable tv2 env)
          | Types.Var tv, t | t, Types.Var tv -> unify_var env ~orig_t1:t1 ~orig_t2:t2 tv t
+         | Types.Refine (_, inner, _), _ -> unify env inner t2
+         | _, Types.Refine (_, inner, _) -> unify env t1 inner
          | Types.Constr c1, Types.Constr c2 when Ident.equal c1.id c2.id ->
            assert (Env.bound_ident c1.id env);
            List.iter2 (fun t1 t2 -> unify env t1 t2) c1.args c2.args
@@ -250,6 +266,7 @@ let generalize env ty =
       walk t1;
       walk t2
     | Types.Tuple ts -> List.iter walk ts
+    | Types.Refine (_, inner, _) -> walk inner
   in
   walk ty;
   let quantified = List.rev !quantified in
@@ -272,10 +289,7 @@ let instantiate env scheme =
 
 (** Instantiate a constructor by looking up the params from its parent
     type and using them to create fresh copies of [args]/[result]. *)
-let instantiate_constructor
-      env
-      (con_info : Ident.constructor_ident Env.constructor_info)
-  =
+let instantiate_constructor env (con_info : Ident.constructor_ident Env.constructor_info) =
   let type_id =
     match Types.repr con_info.result with
     | Types.Constr { id; _ } -> id
@@ -285,12 +299,11 @@ let instantiate_constructor
   if type_info.params = []
   then con_info.args, con_info.result
   else (
-    List.iter
-      (fun (uv : Types.univar) -> uv.subst <- Some (Env.fresh_var env))
-      type_info.params;
+    let univars = List.map fst type_info.params in
+    List.iter (fun (uv : Types.univar) -> uv.subst <- Some (Env.fresh_var env)) univars;
     let fresh_args = List.map copy con_info.args in
     let fresh_result = copy con_info.result in
-    List.iter (fun (uv : Types.univar) -> uv.subst <- None) type_info.params;
+    List.iter (fun (uv : Types.univar) -> uv.subst <- None) univars;
     fresh_args, fresh_result)
 ;;
 

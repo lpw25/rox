@@ -10,8 +10,15 @@ val unify : Env.t -> Types.ty -> Types.ty -> unit
 val expand_head : Env.t -> Types.ty -> Types.ty
 
 (** [substitute params args body] returns a copy of [body] with each
-    univar in [params] replaced by the corresponding type in [args]. *)
-val substitute : Types.univar list -> Types.ty list -> Types.ty -> Types.ty
+    type parameter in [params] replaced by the corresponding type in
+    [args]. *)
+val substitute : (Types.univar * Variance.t) list -> Types.ty list -> Types.ty -> Types.ty
+
+(** [lift env ty] lowers the level of every variable in [ty] to [env]'s
+    level, ensuring [ty] is well-formed in [env]. Behaves like unifying
+    [ty] with a fresh variable of [env]. Returns the type, possibly with
+    aliases expanded to resolve scope escapes. *)
+val lift : Env.t -> Types.ty -> Types.ty
 
 (** Generalize a type into a type scheme. Replaces unification variables
     not bound by the environment with universal variables. *)

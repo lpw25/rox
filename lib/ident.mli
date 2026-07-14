@@ -21,9 +21,6 @@ type value_ident = value_namespace t [@@deriving sexp, compare]
 type type_ident = type_namespace t [@@deriving sexp, compare]
 type constructor_ident = constructor_namespace t [@@deriving sexp, compare]
 
-(** Reset counters (for testing) *)
-val reset_counters : unit -> unit
-
 (** Create a fresh value identifier *)
 val create_value : scope:Level.t -> string -> value_ident
 

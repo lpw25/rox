@@ -63,28 +63,31 @@ type signature =
   | Infinite
 
 let signature env ty =
-  let ty = Unify.expand_head env (Types.repr ty) in
+  let ty = Unify.expand_head env (Types.strip_refine ty) in
   match ty with
   | Types.Tuple tys -> Finite [ H_tuple (List.length tys) ]
   (* Function/variable/univar types cannot appear here: [signature] is
      only consulted for columns that contain at least one non-wildcard
-     pattern, which forces the column's type to a concrete shape. *)
-  | Types.Arrow _ | Types.Var _ | Types.Univar _ -> assert false [@coverage off]
+     pattern, which forces the column's type to a concrete shape.
+     [Refine] is stripped by [strip_refine]. *)
+  | Types.Arrow _ | Types.Var _ | Types.Univar _ | Types.Refine _ ->
+    assert false [@coverage off]
   | Types.Constr c ->
     let info = Env.find_type c.id env in
     (match info.kind with
      | Env.Variant cons ->
        Finite (List.map (fun (ci : _ Env.constructor_info) -> H_con ci.ident) cons)
      | Env.Abstract ->
-       (match Ident.name c.id with
-        | "bool" -> Finite [ H_bool true; H_bool false ]
-        | "unit" -> Finite [ H_unit ]
-        | _ -> Infinite)
+       if Ident.equal c.id Env.bool_ident
+       then Finite [ H_bool true; H_bool false ]
+       else if Ident.equal c.id Env.unit_ident
+       then Finite [ H_unit ]
+       else Infinite
      | Env.Alias _ -> assert false [@coverage off])
 ;;
 
 let sub_types env ty head =
-  let ty = Unify.expand_head env (Types.repr ty) in
+  let ty = Unify.expand_head env (Types.strip_refine ty) in
   match head with
   | H_con id ->
     let con_info = Env.find_constructor id env in

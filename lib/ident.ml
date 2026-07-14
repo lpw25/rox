@@ -31,13 +31,6 @@ let value_counter = ref 0
 let type_counter = ref 0
 let constructor_counter = ref 0
 
-(** Reset counters (for testing) *)
-let reset_counters () =
-  value_counter := 0;
-  type_counter := 0;
-  constructor_counter := 0
-;;
-
 (** Create a fresh value identifier *)
 let create_value ~scope name =
   let stamp = !value_counter in

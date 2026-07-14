@@ -16,19 +16,19 @@ rox/
 │   ├── level.ml(i)         Abstract Level.t for let-polymorphism and scope
 │   ├── ident.ml(i)         Identifier system with unique stamps and Ident.Map
 │   ├── ast.ml(i)           Abstract syntax tree
-│   ├── ast_print.ml(i)     Source-level pretty-printer for AST nodes
-│   ├── types.ml(i)         Internal type representation (ty, scheme, fresh_var, repr)
-│   ├── print.ml(i)         Type pretty-printing (string_of_ty, string_of_ty_pair)
-│   ├── env.ml(i)           Typing environment (values, types, constructors)
+│   ├── typed_ast.ml(i)     Type-annotated AST (names resolved to idents, every node typed)
+│   ├── types.ml(i)         Internal types (ty, scheme) and semantic forms (expr, pattern, formula)
+│   ├── print.ml(i)         Type and semantic-form pretty-printing
+│   ├── env.ml(i)           Typing environment; Env.initial binds built-in types and operators
 │   ├── unify.ml(i)         Unification, generalization, instantiation
-│   ├── predef.ml(i)        Built-in types and operators (initial_env)
 │   ├── infer_error.ml(i)   Type_error exception
 │   ├── infer_type_expr.ml(i)  Type expression → internal type conversion
-│   ├── infer_pattern.ml(i) Pattern type inference
-│   ├── infer_expr.ml(i)    Expression type inference (is_fun, is_value)
+│   ├── infer_pattern.ml(i) Pattern type inference (produces Typed_ast.pattern, extends env)
+│   ├── infer_expr.ml(i)    Expression type inference (produces Typed_ast.expr; is_fun, is_value)
 │   ├── infer_type_decl.ml(i)  Type declaration processing
 │   ├── exhaustive.ml(i)    Pattern exhaustiveness checking (Maranget)
 │   ├── infer_program.ml(i) Top-level program inference (extend_env_from_string)
+│   ├── sem_elab.ml(i)      Pure Typed_ast → semantic form translation (no type-checking)
 │   ├── lexer.mll + .mli    Lexer (ocamllex)
 │   └── parser.mly          Parser (Menhir, conflict-free with --strict)
 ├── bin/
@@ -38,8 +38,7 @@ rox/
 │   ├── test_parser.ml(i)      Parser tests
 │   ├── test_unify.ml(i)       Unification tests
 │   ├── test_infer.ml(i)       Type inference tests
-│   ├── test_exhaustive.ml(i)  Pattern exhaustiveness tests
-│   └── test_ast_print.ml(i)   Surface-syntax printer tests
+│   └── test_exhaustive.ml(i)  Pattern exhaustiveness tests
 └── docs/
     └── syntax.md           Language specification (needs updating)
 ```
@@ -98,11 +97,43 @@ type univar = { uid : int; mutable subst : ty option }
 ### Type Representation
 
 ```ocaml
-type ty = Var of type_var | Univar of univar | Constr of constr | Arrow of ty * ty | Tuple of ty list
+type ty = Var of type_var | Univar of univar | Constr of constr
+        | Arrow of ty * ty | Tuple of ty list
+        | Refine of string * ty * formula
 ```
 - `Constr` is a record with `constr_id`, `constr_args`, and a mutable `expansion` cache for alias heads
 - `Constr` combines type constructors and type application: `Types.constr int_id []` for `int`, `Types.constr list_id [ty]` for `'a list`
+- `Refine (v, τ, φ)` carries a refinement `{v : τ | φ}` through the type system. All type operations (unification, generalization, level adjustment) treat refinements as transparent — `int` and `{v : int | v > 0}` unify, but the refinement is preserved for printing and later subtyping. `ty` is defined LAST in the mutual-recursion block so that bare `Types.Var`/`Types.Tuple` default to the `ty` constructors under OCaml's constructor disambiguation.
 - Operators are desugared to applications in the parser — no `Binop` in the AST
+
+### Syntactic vs Semantic Forms
+
+Always give the syntactic and semantic representations of a construct
+distinct OCaml types, even when their shapes look almost identical.
+
+- `Ast.expr`/`Ast.pattern` (in `ast.ml`) — surface syntax with strings
+  for binders, surface-only nodes (`Constraint`, sugar params).
+- `Typed_ast.expr`/`Typed_ast.pattern`/`Typed_ast.formula` (in
+  `typed_ast.ml`) — the type-annotated AST. Same shapes as `Ast`
+  (surface-only nodes and locations included) but names are resolved
+  to stamped `Ident` values and every node carries its inferred type.
+  Produced by `Infer_expr`/`Infer_pattern` during inference.
+- `Types.expr`/`Types.pattern`/`Types.formula` (in `types.ml`) —
+  semantic form: surface-only cases elaborated away (`Constraint`
+  dropped, param sugar desugared), no locations, no `Ast` types.
+  Produced by `Sem_elab` from the typed AST by a purely structural
+  translation — no environment, unification, or errors involved.
+
+When a semantic form needs the same shape as an AST type, mirror it as
+a fresh type with the fields the semantic layer actually wants. Field
+name collisions across records (e.g. `expr.desc` vs `pattern.pat_desc`)
+are resolved by giving distinct field names rather than peppering
+annotations through callers.
+
+Reusing `Ast.foo` inside a semantic structure as a shortcut is a
+mistake — the two forms have different concerns and evolve in
+different directions, and every consumer that has to peek at surface
+detail to do its semantic job becomes a future refactor headache.
 
 ### Print-time Variable Naming (`print.ml`)
 
@@ -117,8 +148,10 @@ Three namespaces (values, types, constructors) using `Ident.Map`. A `user_bindin
 Type inference is split into focused modules:
 - `infer_error` — `Type_error` exception (shared by all inference modules)
 - `infer_type_expr` — converts source type expressions to internal types
-- `infer_pattern` — infers pattern types and extracts bindings
-- `infer_expr` — infers expression types (Algorithm W)
+- `infer_pattern` — infers pattern types, producing a `Typed_ast.pattern`
+  and an environment extended with the pattern's binders
+- `infer_expr` — infers expression types (Algorithm W), producing a
+  `Typed_ast.expr`; also checks refinement formulas (`infer_formula`)
 - `infer_type_decl` — processes type declarations
 - `exhaustive` — pattern exhaustiveness checking (Maranget's usefulness
   algorithm, exhaustiveness only — not redundancy). Called at every

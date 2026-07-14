@@ -20,7 +20,7 @@ type type_kind =
 (** Information about a type definition *)
 type 'id type_info =
   { ident : 'id
-  ; params : Types.univar list
+  ; params : (Types.univar * Variance.t) list
   ; kind : type_kind
   }
 
@@ -34,6 +34,10 @@ type user_binding =
       { name : string
       ; info : Ident.constructor_ident constructor_info
       ; params : Types.univar list
+      }
+  | User_type of
+      { name : string
+      ; params : (Types.univar * Variance.t) list
       }
 
 module String_map = Map.Make (String)
@@ -118,6 +122,19 @@ let set_type_kind ident params kind env =
     }
 ;;
 
+(** Update an existing type definition's parameter variances. *)
+let set_type_variance ident param_variance env =
+  match Ident.Map.find_opt ident env.types with
+  | None -> failwith "set_type_variance: type not found" [@coverage off]
+  | Some info ->
+    let params = List.map2 (fun (uv, _) v -> uv, v) info.params param_variance in
+    let updated = { info with params } in
+    { env with
+      types = Ident.Map.add ident updated env.types
+    ; types_by_name = String_map.add (Ident.name ident) updated env.types_by_name
+    }
+;;
+
 (** Add a constructor, creating a fresh identifier. *)
 let add_constructor (info : string constructor_info) env =
   let scope = Level.succ env.level in
@@ -127,8 +144,7 @@ let add_constructor (info : string constructor_info) env =
     { env with
       level = scope
     ; constructors = Ident.Map.add ident resolved env.constructors
-    ; constructors_by_name =
-        String_map.add info.ident resolved env.constructors_by_name
+    ; constructors_by_name = String_map.add info.ident resolved env.constructors_by_name
     }
   in
   resolved, env
@@ -143,6 +159,49 @@ let add_user_constructor (info : _ constructor_info) params env =
   { env with
     user_bindings = env.user_bindings @ [ User_constructor { name; info; params } ]
   }
+;;
+
+let add_user_type ~name ~params env =
+  { env with user_bindings = env.user_bindings @ [ User_type { name; params } ] }
+;;
+
+(** The built-in types and operations, bound once so that the built-in
+    idents are fixed and can be recognised even if a user declaration
+    shadows their names. *)
+let int_ident, bool_ident, unit_ident, initial =
+  let add_builtin_type name env =
+    let info, env = add_type { ident = name; params = []; kind = Abstract } env in
+    info.ident, env
+  in
+  let int_ident, env = add_builtin_type "int" empty in
+  let bool_ident, env = add_builtin_type "bool" env in
+  let unit_ident, env = add_builtin_type "unit" env in
+  let int_ty = Types.constr int_ident [] in
+  let bool_ty = Types.constr bool_ident [] in
+  let add_binop name ty env =
+    let scheme = Types.mono ty in
+    let _info, env = add_value { ident = name; scheme } env in
+    env
+  in
+  let int_binop = Types.Arrow (int_ty, Types.Arrow (int_ty, int_ty)) in
+  let int_cmp = Types.Arrow (int_ty, Types.Arrow (int_ty, bool_ty)) in
+  let bool_binop = Types.Arrow (bool_ty, Types.Arrow (bool_ty, bool_ty)) in
+  let env =
+    env
+    |> add_binop "+" int_binop
+    |> add_binop "-" int_binop
+    |> add_binop "*" int_binop
+    |> add_binop "/" int_binop
+    |> add_binop "=" int_cmp
+    |> add_binop "<>" int_cmp
+    |> add_binop "<" int_cmp
+    |> add_binop "<=" int_cmp
+    |> add_binop ">" int_cmp
+    |> add_binop ">=" int_cmp
+    |> add_binop "&&" bool_binop
+    |> add_binop "||" bool_binop
+  in
+  int_ident, bool_ident, unit_ident, env
 ;;
 
 let find_value ident env = Ident.Map.find ident env.values
@@ -163,6 +222,8 @@ let print_env env =
         Printf.printf
           "%s : %s\n"
           name
-          (Print.string_of_constructor ~params ~args:info.args ~result:info.result))
+          (Print.string_of_constructor ~params ~args:info.args ~result:info.result)
+      | User_type { name; params } ->
+        Printf.printf "type %s\n" (Print.string_of_type_decl ~params ~name))
     env.user_bindings
 ;;

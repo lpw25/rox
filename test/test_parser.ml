@@ -2281,43 +2281,16 @@ val compose = fun f -> fun g -> fun x -> f (g x)
         ((line_start 4) (col_start 0) (line_end 4) (col_end 48) (filename "")))))) |}]
 ;;
 
-(* Helper that parses a program and re-prints it via [Ast_print]. Used
-   to check that new surface forms (refinements, dependent arrows,
-   variance, dependent payloads) both parse and round-trip. *)
+(* Helper that parses a program and dumps its AST via [sexp_of_program].
+   Used to check that new surface forms (refinements, dependent arrows,
+   variance, dependent payloads) parse to the expected shape. A debug
+   dump (not a pretty printer) is enough — round-trip fidelity isn't
+   the point; regressions in parse structure are. *)
 let parse_and_print str =
   try
     let lexbuf = Lexing.from_string str in
     let program = Parser.program Lexer.token lexbuf in
-    List.iter
-      (fun d ->
-        match d with
-        | Ast.Type td ->
-          print_endline ("type " ^ Ast_print.string_of_type_decl td.value)
-        | Ast.Val vd ->
-          (match (vd.value : Ast.val_decl) with
-           | Bind { pat; body } ->
-             Printf.printf
-               "val %s = %s\n"
-               (Ast_print.string_of_pattern pat.value)
-               (Ast_print.string_of_expr body.value)
-           | Fun { is_rec; name; params; body } ->
-             let rec_str = if is_rec then " rec" else "" in
-             let params_str =
-               match params with
-               | [] -> ""
-               | ps ->
-                 " "
-                 ^ String.concat
-                     " "
-                     (List.map (fun p -> Ast_print.string_of_pattern p.Ast.value) ps)
-             in
-             Printf.printf
-               "val%s %s%s = %s\n"
-               rec_str
-               name
-               params_str
-               (Ast_print.string_of_expr body.value)))
-      program
+    print_endline (Ast.show_program program)
   with
   | Parser.Error -> print_endline "Parse error"
   | Lexer.Lexer_error msg -> Printf.printf "Lexer error: %s\n" msg
@@ -2326,107 +2299,692 @@ let parse_and_print str =
 (* Refinement types *)
 let%expect_test "refinement on int" =
   parse_and_print "val _ = fun (x : {v : int | v > 0}) -> x";
-  [%expect {| val _ = fun (x : {v : int | v > 0}) -> x |}]
+  [%expect
+    {|
+    ((Val
+      ((value
+        (Bind
+         (pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (body
+          ((value
+            (Fun
+             ((value
+               (Constraint
+                ((value (Var x))
+                 (loc
+                  ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+                   (filename ""))))
+                (Refine v (Con int ())
+                 ((value
+                   (Atom
+                    ((value
+                      (App
+                       ((value
+                         (App
+                          ((value (Var >))
+                           (loc
+                            ((line_start 1) (col_start 30) (line_end 1)
+                             (col_end 31) (filename ""))))
+                          ((value (Var v))
+                           (loc
+                            ((line_start 1) (col_start 28) (line_end 1)
+                             (col_end 29) (filename ""))))))
+                        (loc
+                         ((line_start 1) (col_start 28) (line_end 1) (col_end 31)
+                          (filename ""))))
+                       ((value (Lit (Int 0)))
+                        (loc
+                         ((line_start 1) (col_start 32) (line_end 1) (col_end 33)
+                          (filename ""))))))
+                     (loc
+                      ((line_start 1) (col_start 28) (line_end 1) (col_end 33)
+                       (filename ""))))))
+                  (loc
+                   ((line_start 1) (col_start 28) (line_end 1) (col_end 33)
+                    (filename "")))))))
+              (loc
+               ((line_start 1) (col_start 12) (line_end 1) (col_end 35)
+                (filename ""))))
+             ((value (Var x))
+              (loc
+               ((line_start 1) (col_start 39) (line_end 1) (col_end 40)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 12) (line_end 1) (col_end 40)
+             (filename "")))))))
+       (loc
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 40) (filename "")))))) |}]
 ;;
 
 let%expect_test "refinement with conjunction" =
   parse_and_print "val _ = fun (x : {v : int | v > 0 && v < 100}) -> x";
-  [%expect {| val _ = fun (x : {v : int | v > 0 && v < 100}) -> x |}]
+  [%expect
+    {|
+    ((Val
+      ((value
+        (Bind
+         (pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (body
+          ((value
+            (Fun
+             ((value
+               (Constraint
+                ((value (Var x))
+                 (loc
+                  ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+                   (filename ""))))
+                (Refine v (Con int ())
+                 ((value
+                   (And
+                    ((value
+                      (Atom
+                       ((value
+                         (App
+                          ((value
+                            (App
+                             ((value (Var >))
+                              (loc
+                               ((line_start 1) (col_start 30) (line_end 1)
+                                (col_end 31) (filename ""))))
+                             ((value (Var v))
+                              (loc
+                               ((line_start 1) (col_start 28) (line_end 1)
+                                (col_end 29) (filename ""))))))
+                           (loc
+                            ((line_start 1) (col_start 28) (line_end 1)
+                             (col_end 31) (filename ""))))
+                          ((value (Lit (Int 0)))
+                           (loc
+                            ((line_start 1) (col_start 32) (line_end 1)
+                             (col_end 33) (filename ""))))))
+                        (loc
+                         ((line_start 1) (col_start 28) (line_end 1) (col_end 33)
+                          (filename ""))))))
+                     (loc
+                      ((line_start 1) (col_start 28) (line_end 1) (col_end 33)
+                       (filename ""))))
+                    ((value
+                      (Atom
+                       ((value
+                         (App
+                          ((value
+                            (App
+                             ((value (Var <))
+                              (loc
+                               ((line_start 1) (col_start 39) (line_end 1)
+                                (col_end 40) (filename ""))))
+                             ((value (Var v))
+                              (loc
+                               ((line_start 1) (col_start 37) (line_end 1)
+                                (col_end 38) (filename ""))))))
+                           (loc
+                            ((line_start 1) (col_start 37) (line_end 1)
+                             (col_end 40) (filename ""))))
+                          ((value (Lit (Int 100)))
+                           (loc
+                            ((line_start 1) (col_start 41) (line_end 1)
+                             (col_end 44) (filename ""))))))
+                        (loc
+                         ((line_start 1) (col_start 37) (line_end 1) (col_end 44)
+                          (filename ""))))))
+                     (loc
+                      ((line_start 1) (col_start 37) (line_end 1) (col_end 44)
+                       (filename ""))))))
+                  (loc
+                   ((line_start 1) (col_start 28) (line_end 1) (col_end 44)
+                    (filename "")))))))
+              (loc
+               ((line_start 1) (col_start 12) (line_end 1) (col_end 46)
+                (filename ""))))
+             ((value (Var x))
+              (loc
+               ((line_start 1) (col_start 50) (line_end 1) (col_end 51)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 12) (line_end 1) (col_end 51)
+             (filename "")))))))
+       (loc
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 51) (filename "")))))) |}]
 ;;
 
 let%expect_test "refinement on bool" =
   parse_and_print "val _ = fun (x : {v : bool | v}) -> x";
-  [%expect {| val _ = fun (x : {v : bool | v}) -> x |}]
+  [%expect
+    {|
+    ((Val
+      ((value
+        (Bind
+         (pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (body
+          ((value
+            (Fun
+             ((value
+               (Constraint
+                ((value (Var x))
+                 (loc
+                  ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+                   (filename ""))))
+                (Refine v (Con bool ())
+                 ((value
+                   (Atom
+                    ((value (Var v))
+                     (loc
+                      ((line_start 1) (col_start 29) (line_end 1) (col_end 30)
+                       (filename ""))))))
+                  (loc
+                   ((line_start 1) (col_start 29) (line_end 1) (col_end 30)
+                    (filename "")))))))
+              (loc
+               ((line_start 1) (col_start 12) (line_end 1) (col_end 32)
+                (filename ""))))
+             ((value (Var x))
+              (loc
+               ((line_start 1) (col_start 36) (line_end 1) (col_end 37)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 12) (line_end 1) (col_end 37)
+             (filename "")))))))
+       (loc
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 37) (filename "")))))) |}]
 ;;
 
 let%expect_test "refinement in val annotation" =
   parse_and_print "val _ = (0 : {v : int | v = 0})";
-  [%expect {| val _ = (0 : {v : int | v = 0}) |}]
+  [%expect
+    {|
+    ((Val
+      ((value
+        (Bind
+         (pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (body
+          ((value
+            (Constraint
+             ((value (Lit (Int 0)))
+              (loc
+               ((line_start 1) (col_start 9) (line_end 1) (col_end 10)
+                (filename ""))))
+             (Refine v (Con int ())
+              ((value
+                (Eq
+                 ((value (Var v))
+                  (loc
+                   ((line_start 1) (col_start 24) (line_end 1) (col_end 25)
+                    (filename ""))))
+                 ((value (Lit (Int 0)))
+                  (loc
+                   ((line_start 1) (col_start 28) (line_end 1) (col_end 29)
+                    (filename ""))))))
+               (loc
+                ((line_start 1) (col_start 24) (line_end 1) (col_end 29)
+                 (filename "")))))))
+           (loc
+            ((line_start 1) (col_start 8) (line_end 1) (col_end 31)
+             (filename "")))))))
+       (loc
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 31) (filename "")))))) |}]
 ;;
 
 (* Dependent arrows *)
 let%expect_test "simple dependent arrow" =
   parse_and_print "val _ = fun (f : (x : int) -> int) -> f 0";
-  [%expect {| val _ = fun (f : (x : int) -> int) -> f 0 |}]
+  [%expect
+    {|
+    ((Val
+      ((value
+        (Bind
+         (pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (body
+          ((value
+            (Fun
+             ((value
+               (Constraint
+                ((value (Var f))
+                 (loc
+                  ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+                   (filename ""))))
+                (Arrow (x) (Con int ()) (Con int ()))))
+              (loc
+               ((line_start 1) (col_start 12) (line_end 1) (col_end 34)
+                (filename ""))))
+             ((value
+               (App
+                ((value (Var f))
+                 (loc
+                  ((line_start 1) (col_start 38) (line_end 1) (col_end 39)
+                   (filename ""))))
+                ((value (Lit (Int 0)))
+                 (loc
+                  ((line_start 1) (col_start 40) (line_end 1) (col_end 41)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 38) (line_end 1) (col_end 41)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 12) (line_end 1) (col_end 41)
+             (filename "")))))))
+       (loc
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 41) (filename "")))))) |}]
 ;;
 
 let%expect_test "curried dependent arrow" =
   parse_and_print "val _ = fun (f : (x : int) -> (y : int) -> int) -> f 0 1";
-  [%expect {| val _ = fun (f : (x : int) -> (y : int) -> int) -> f 0 1 |}]
+  [%expect
+    {|
+    ((Val
+      ((value
+        (Bind
+         (pat
+          ((value Any)
+           (loc
+            ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+         (body
+          ((value
+            (Fun
+             ((value
+               (Constraint
+                ((value (Var f))
+                 (loc
+                  ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+                   (filename ""))))
+                (Arrow (x) (Con int ()) (Arrow (y) (Con int ()) (Con int ())))))
+              (loc
+               ((line_start 1) (col_start 12) (line_end 1) (col_end 47)
+                (filename ""))))
+             ((value
+               (App
+                ((value
+                  (App
+                   ((value (Var f))
+                    (loc
+                     ((line_start 1) (col_start 51) (line_end 1) (col_end 52)
+                      (filename ""))))
+                   ((value (Lit (Int 0)))
+                    (loc
+                     ((line_start 1) (col_start 53) (line_end 1) (col_end 54)
+                      (filename ""))))))
+                 (loc
+                  ((line_start 1) (col_start 51) (line_end 1) (col_end 54)
+                   (filename ""))))
+                ((value (Lit (Int 1)))
+                 (loc
+                  ((line_start 1) (col_start 55) (line_end 1) (col_end 56)
+                   (filename ""))))))
+              (loc
+               ((line_start 1) (col_start 51) (line_end 1) (col_end 56)
+                (filename ""))))))
+           (loc
+            ((line_start 1) (col_start 12) (line_end 1) (col_end 56)
+             (filename "")))))))
+       (loc
+        ((line_start 1) (col_start 0) (line_end 1) (col_end 56) (filename "")))))) |}]
 ;;
 
 let%expect_test "dependent arrow with refinement codomain" =
-  parse_and_print
-    "val _ = fun (f : (x : int) -> {v : int | v >= x}) -> f 0";
+  parse_and_print "val _ = fun (f : (x : int) -> {v : int | v >= x}) -> f 0";
   [%expect
-    {| val _ = fun (f : (x : int) -> {v : int | v >= x}) -> f 0 |}]
+    {|
+      ((Val
+        ((value
+          (Bind
+           (pat
+            ((value Any)
+             (loc
+              ((line_start 1) (col_start 4) (line_end 1) (col_end 5) (filename "")))))
+           (body
+            ((value
+              (Fun
+               ((value
+                 (Constraint
+                  ((value (Var f))
+                   (loc
+                    ((line_start 1) (col_start 13) (line_end 1) (col_end 14)
+                     (filename ""))))
+                  (Arrow (x) (Con int ())
+                   (Refine v (Con int ())
+                    ((value
+                      (Atom
+                       ((value
+                         (App
+                          ((value
+                            (App
+                             ((value (Var >=))
+                              (loc
+                               ((line_start 1) (col_start 43) (line_end 1)
+                                (col_end 45) (filename ""))))
+                             ((value (Var v))
+                              (loc
+                               ((line_start 1) (col_start 41) (line_end 1)
+                                (col_end 42) (filename ""))))))
+                           (loc
+                            ((line_start 1) (col_start 41) (line_end 1)
+                             (col_end 45) (filename ""))))
+                          ((value (Var x))
+                           (loc
+                            ((line_start 1) (col_start 46) (line_end 1)
+                             (col_end 47) (filename ""))))))
+                        (loc
+                         ((line_start 1) (col_start 41) (line_end 1) (col_end 47)
+                          (filename ""))))))
+                     (loc
+                      ((line_start 1) (col_start 41) (line_end 1) (col_end 47)
+                       (filename ""))))))))
+                (loc
+                 ((line_start 1) (col_start 12) (line_end 1) (col_end 49)
+                  (filename ""))))
+               ((value
+                 (App
+                  ((value (Var f))
+                   (loc
+                    ((line_start 1) (col_start 53) (line_end 1) (col_end 54)
+                     (filename ""))))
+                  ((value (Lit (Int 0)))
+                   (loc
+                    ((line_start 1) (col_start 55) (line_end 1) (col_end 56)
+                     (filename ""))))))
+                (loc
+                 ((line_start 1) (col_start 53) (line_end 1) (col_end 56)
+                  (filename ""))))))
+             (loc
+              ((line_start 1) (col_start 12) (line_end 1) (col_end 56)
+               (filename "")))))))
+         (loc
+          ((line_start 1) (col_start 0) (line_end 1) (col_end 56) (filename "")))))) |}]
 ;;
 
 (* Variance annotations *)
 let%expect_test "covariant single param" =
   parse_and_print "type (+'a) box = Box of 'a";
-  [%expect {| type +'a box = Box of 'a |}]
+  [%expect
+    {|
+    ((Type
+      ((value
+        ((name box) (params (((variance (Covariant)) (name 'a))))
+         (kind (Variant (((name Box) (arg (((name ()) (ty (Var 'a)))))))))))
+       (loc
+        ((line_start 1) (col_start 5) (line_end 1) (col_end 26) (filename "")))))) |}]
+;;
+
+let%expect_test "strictly covariant single param" =
+  parse_and_print "type (++'a) box = Box of 'a";
+  [%expect
+    {|
+    ((Type
+      ((value
+        ((name box) (params (((variance (Strictly_covariant)) (name 'a))))
+         (kind (Variant (((name Box) (arg (((name ()) (ty (Var 'a)))))))))))
+       (loc
+        ((line_start 1) (col_start 5) (line_end 1) (col_end 27) (filename "")))))) |}]
 ;;
 
 let%expect_test "contravariant single param" =
   parse_and_print "type (-'a) sink = Sink of 'a -> unit";
-  [%expect {| type -'a sink = Sink of 'a -> unit |}]
+  [%expect
+    {|
+    ((Type
+      ((value
+        ((name sink) (params (((variance (Contravariant)) (name 'a))))
+         (kind
+          (Variant
+           (((name Sink)
+             (arg (((name ()) (ty (Arrow () (Var 'a) (Con unit ()))))))))))))
+       (loc
+        ((line_start 1) (col_start 5) (line_end 1) (col_end 36) (filename "")))))) |}]
 ;;
 
 let%expect_test "mixed variance multiple params" =
   parse_and_print "type (-'a, +'b) fn = Fn of 'a -> 'b";
-  [%expect {| type (-'a, +'b) fn = Fn of 'a -> 'b |}]
+  [%expect
+    {|
+    ((Type
+      ((value
+        ((name fn)
+         (params
+          (((variance (Contravariant)) (name 'a))
+           ((variance (Covariant)) (name 'b))))
+         (kind
+          (Variant
+           (((name Fn) (arg (((name ()) (ty (Arrow () (Var 'a) (Var 'b))))))))))))
+       (loc
+        ((line_start 1) (col_start 5) (line_end 1) (col_end 35) (filename "")))))) |}]
 ;;
 
 let%expect_test "inferred variance (no annotation)" =
   parse_and_print "type 'a list = Nil | Cons of 'a * 'a list";
-  [%expect {| type 'a list = Nil | Cons of 'a * 'a list |}]
+  [%expect
+    {|
+    ((Type
+      ((value
+        ((name list) (params (((variance ()) (name 'a))))
+         (kind
+          (Variant
+           (((name Nil) (arg ()))
+            ((name Cons)
+             (arg
+              (((name ()) (ty (Var 'a))) ((name ()) (ty (Con list ((Var 'a)))))))))))))
+       (loc
+        ((line_start 1) (col_start 5) (line_end 1) (col_end 41) (filename "")))))) |}]
 ;;
 
 let%expect_test "no-paren unary variance" =
   parse_and_print "type +'a box = Box of 'a";
-  [%expect {| type +'a box = Box of 'a |}]
+  [%expect
+    {|
+    ((Type
+      ((value
+        ((name box) (params (((variance (Covariant)) (name 'a))))
+         (kind (Variant (((name Box) (arg (((name ()) (ty (Var 'a)))))))))))
+       (loc
+        ((line_start 1) (col_start 5) (line_end 1) (col_end 24) (filename "")))))) |}]
 ;;
 
 (* Dependent constructor payloads *)
 let%expect_test "single-binder payload" =
   parse_and_print "type t = C of (x : int)";
-  [%expect {| type t = C of (x : int) |}]
+  [%expect
+    {|
+    ((Type
+      ((value
+        ((name t) (params ())
+         (kind (Variant (((name C) (arg (((name (x)) (ty (Con int ())))))))))))
+       (loc
+        ((line_start 1) (col_start 5) (line_end 1) (col_end 23) (filename "")))))) |}]
 ;;
 
 let%expect_test "dependent product payload" =
   parse_and_print "type t = Pair of (x : int) * int";
-  [%expect {| type t = Pair of (x : int) * int |}]
+  [%expect
+    {|
+    ((Type
+      ((value
+        ((name t) (params ())
+         (kind
+          (Variant
+           (((name Pair)
+             (arg (((name (x)) (ty (Con int ()))) ((name ()) (ty (Con int ())))))))))))
+       (loc
+        ((line_start 1) (col_start 5) (line_end 1) (col_end 32) (filename "")))))) |}]
 ;;
 
 let%expect_test "multi-binder dependent payload" =
   parse_and_print "type t = C of (x : int) * (y : int) * int";
-  [%expect {| type t = C of (x : int) * (y : int) * int |}]
+  [%expect
+    {|
+    ((Type
+      ((value
+        ((name t) (params ())
+         (kind
+          (Variant
+           (((name C)
+             (arg
+              (((name (x)) (ty (Con int ()))) ((name (y)) (ty (Con int ())))
+               ((name ()) (ty (Con int ())))))))))))
+       (loc
+        ((line_start 1) (col_start 5) (line_end 1) (col_end 41) (filename "")))))) |}]
 ;;
 
 let%expect_test "mixed named and anonymous payload" =
   parse_and_print "type 'a t = C of (n : int) * 'a";
-  [%expect {| type 'a t = C of (n : int) * 'a |}]
+  [%expect
+    {|
+    ((Type
+      ((value
+        ((name t) (params (((variance ()) (name 'a))))
+         (kind
+          (Variant
+           (((name C)
+             (arg (((name (n)) (ty (Con int ()))) ((name ()) (ty (Var 'a)))))))))))
+       (loc
+        ((line_start 1) (col_start 5) (line_end 1) (col_end 31) (filename "")))))) |}]
 ;;
 
 (* Combined features *)
 let%expect_test "refined payload in constructor" =
-  parse_and_print
-    "type t = Nat of {v : int | v >= 0}";
-  [%expect {| type t = Nat of {v : int | v >= 0} |}]
+  parse_and_print "type t = Nat of {v : int | v >= 0}";
+  [%expect
+    {|
+    ((Type
+      ((value
+        ((name t) (params ())
+         (kind
+          (Variant
+           (((name Nat)
+             (arg
+              (((name ())
+                (ty
+                 (Refine v (Con int ())
+                  ((value
+                    (Atom
+                     ((value
+                       (App
+                        ((value
+                          (App
+                           ((value (Var >=))
+                            (loc
+                             ((line_start 1) (col_start 29) (line_end 1)
+                              (col_end 31) (filename ""))))
+                           ((value (Var v))
+                            (loc
+                             ((line_start 1) (col_start 27) (line_end 1)
+                              (col_end 28) (filename ""))))))
+                         (loc
+                          ((line_start 1) (col_start 27) (line_end 1)
+                           (col_end 31) (filename ""))))
+                        ((value (Lit (Int 0)))
+                         (loc
+                          ((line_start 1) (col_start 32) (line_end 1)
+                           (col_end 33) (filename ""))))))
+                      (loc
+                       ((line_start 1) (col_start 27) (line_end 1) (col_end 33)
+                        (filename ""))))))
+                   (loc
+                    ((line_start 1) (col_start 27) (line_end 1) (col_end 33)
+                     (filename "")))))))))))))))
+       (loc
+        ((line_start 1) (col_start 5) (line_end 1) (col_end 34) (filename "")))))) |}]
 ;;
 
 let%expect_test "refined variance-annotated variant" =
-  parse_and_print
-    "type (+'a) bag = Bag of (n : {v : int | v >= 0}) * 'a";
-  [%expect {| type +'a bag = Bag of (n : {v : int | v >= 0}) * 'a |}]
+  parse_and_print "type (+'a) bag = Bag of (n : {v : int | v >= 0}) * 'a";
+  [%expect
+    {|
+    ((Type
+      ((value
+        ((name bag) (params (((variance (Covariant)) (name 'a))))
+         (kind
+          (Variant
+           (((name Bag)
+             (arg
+              (((name (n))
+                (ty
+                 (Refine v (Con int ())
+                  ((value
+                    (Atom
+                     ((value
+                       (App
+                        ((value
+                          (App
+                           ((value (Var >=))
+                            (loc
+                             ((line_start 1) (col_start 42) (line_end 1)
+                              (col_end 44) (filename ""))))
+                           ((value (Var v))
+                            (loc
+                             ((line_start 1) (col_start 40) (line_end 1)
+                              (col_end 41) (filename ""))))))
+                         (loc
+                          ((line_start 1) (col_start 40) (line_end 1)
+                           (col_end 44) (filename ""))))
+                        ((value (Lit (Int 0)))
+                         (loc
+                          ((line_start 1) (col_start 45) (line_end 1)
+                           (col_end 46) (filename ""))))))
+                      (loc
+                       ((line_start 1) (col_start 40) (line_end 1) (col_end 46)
+                        (filename ""))))))
+                   (loc
+                    ((line_start 1) (col_start 40) (line_end 1) (col_end 46)
+                     (filename "")))))))
+               ((name ()) (ty (Var 'a)))))))))))
+       (loc
+        ((line_start 1) (col_start 5) (line_end 1) (col_end 53) (filename "")))))) |}]
 ;;
 
 (* Surface syntax without backing semantics still errors cleanly at
    inference. The parser should accept it; inference rejects it. *)
 let%expect_test "refinement in type alias parses" =
   parse_and_print "type nat == {v : int | v >= 0}";
-  [%expect {| type nat == {v : int | v >= 0} |}]
+  [%expect
+    {|
+    ((Type
+      ((value
+        ((name nat) (params ())
+         (kind
+          (Alias
+           (Refine v (Con int ())
+            ((value
+              (Atom
+               ((value
+                 (App
+                  ((value
+                    (App
+                     ((value (Var >=))
+                      (loc
+                       ((line_start 1) (col_start 25) (line_end 1) (col_end 27)
+                        (filename ""))))
+                     ((value (Var v))
+                      (loc
+                       ((line_start 1) (col_start 23) (line_end 1) (col_end 24)
+                        (filename ""))))))
+                   (loc
+                    ((line_start 1) (col_start 23) (line_end 1) (col_end 27)
+                     (filename ""))))
+                  ((value (Lit (Int 0)))
+                   (loc
+                    ((line_start 1) (col_start 28) (line_end 1) (col_end 29)
+                     (filename ""))))))
+                (loc
+                 ((line_start 1) (col_start 23) (line_end 1) (col_end 29)
+                  (filename ""))))))
+             (loc
+              ((line_start 1) (col_start 23) (line_end 1) (col_end 29)
+               (filename "")))))))))
+       (loc
+        ((line_start 1) (col_start 5) (line_end 1) (col_end 30) (filename "")))))) |}]
 ;;
 
 (*Test error cases *)

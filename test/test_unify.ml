@@ -32,7 +32,7 @@ let extend = Infer_program.extend_env_from_string
 (* Build a test environment with common types *)
 let test_env =
   extend
-    (Predef.initial_env ())
+    Env.initial
     {|
       type 'a list = Nil | Cons of 'a * 'a list
       type 'a option = None | Some of 'a
@@ -50,7 +50,7 @@ let fresh_tvar () = Env.fresh_var test_env
 
 (* Run the occurs check of [tvar] in [ty] and print the result.
    [tvar] must be a Types.Var. *)
-let test_occurs ?(env = test_env) tvar ty =
+let test_occurs ?(env = test_env) (tvar : Types.ty) ty =
   let tv =
     match tvar with
     | Types.Var tv -> tv
@@ -64,7 +64,7 @@ let test_occurs ?(env = test_env) tvar ty =
 ;;
 
 (*Helper to run unification and show result *)
-let test_unify ?(env = test_env) lhs rhs =
+let test_unify ?(env = test_env) (lhs : Types.ty) (rhs : Types.ty) =
   try
     Unify.unify env lhs rhs;
     let lhs_str, rhs_str = Print.string_of_ty_pair lhs rhs in
@@ -710,6 +710,58 @@ let%expect_test "update_level: skips univar" =
   let _ = Unify.For_testing.update_level test_env target (Types.Univar uv) in
   Printf.printf "ok\n";
   [%expect {| ok |}]
+;;
+
+(* Minimal formula/expr for refinement tests. The formula content does
+   not affect unification — refinements are structurally transparent. *)
+let dummy_formula =
+  let bool_ty = Types.constr bool_id [] in
+  let bool_expr : Types.expr = { desc = Lit (Bool true); ty = bool_ty } in
+  Types.Atom bool_expr
+;;
+
+let%expect_test "occurs: variable inside refinement body" =
+  let tv = fresh_tvar () in
+  let refined = Types.Refine ("v", tv, dummy_formula) in
+  test_occurs tv refined;
+  [%expect {| Present |}]
+;;
+
+let%expect_test "occurs: refinement on unrelated type is absent" =
+  let tv = fresh_tvar () in
+  let refined = Types.Refine ("v", Types.constr int_id [], dummy_formula) in
+  test_occurs tv refined;
+  [%expect {| Absent |}]
+;;
+
+let%expect_test "occurs: refinement over phantom alias is eliminated" =
+  (* [{v : phantom(tv) | true}] — the [tv] appears inside a phantom
+     alias that expands to [int], so occurs can eliminate it by
+     rewriting the refinement body. *)
+  let tv = Env.fresh_var phantom_env in
+  let refined = Types.Refine ("v", Types.constr phantom_id [ tv ], dummy_formula) in
+  test_occurs ~env:phantom_env tv refined;
+  [%expect {| Absent_after_expansion({v : int | true}) |}]
+;;
+
+let%expect_test "copy: preserves refinement wrapper" =
+  let uv = Types.fresh_univar () in
+  uv.subst <- Some (Types.constr int_id []);
+  let ty = Types.Refine ("v", Types.Univar uv, dummy_formula) in
+  let result = Unify.For_testing.copy ty in
+  uv.subst <- None;
+  Printf.printf "result = %s\n" (Print.string_of_ty result);
+  [%expect {| result = {v : int | true} |}]
+;;
+
+let%expect_test "update_level: walks through refinement" =
+  let target = Env.fresh_type_var test_env in
+  let inner = Env.enter_level test_env in
+  let tvar = Env.fresh_type_var inner in
+  let ty = Types.Refine ("v", Types.Var tvar, dummy_formula) in
+  let _ = Unify.For_testing.update_level test_env target ty in
+  Printf.printf "bound by test_env: %b\n" (Env.bound_variable tvar test_env);
+  [%expect {| bound by test_env: true |}]
 ;;
 
 let%expect_test "update_level: walks through arrow" =

@@ -73,8 +73,10 @@ and formula =
 [@@deriving sexp, compare]
 
 type variance =
+  | Strictly_covariant
   | Covariant
   | Contravariant
+  | Bivariant
 [@@deriving sexp, compare]
 
 type type_param =

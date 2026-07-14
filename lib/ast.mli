@@ -85,8 +85,10 @@ and formula =
 
 (** Variance annotation on a type parameter. [None] means "infer". *)
 type variance =
+  | Strictly_covariant
   | Covariant
   | Contravariant
+  | Bivariant
 [@@deriving sexp, compare]
 
 (** A type parameter with an optional variance annotation. *)

@@ -41,8 +41,10 @@ let cc_anon t : Ast.con_component = { name = None; ty = t }
 let cc_named n t : Ast.con_component = { name = Some n; ty = t }
 
 let tp_infer n : Ast.type_param = { variance = None; name = n }
+let tp_strictly_co n : Ast.type_param = { variance = Some Strictly_covariant; name = n }
 let tp_co n : Ast.type_param = { variance = Some Covariant; name = n }
 let tp_contra n : Ast.type_param = { variance = Some Contravariant; name = n }
+let tp_bi n : Ast.type_param = { variance = Some Bivariant; name = n }
 
 let pat_var s : Ast.pattern = Var s
 let pat_any : Ast.pattern = Any
@@ -77,7 +79,7 @@ let make_binop startpos endpos op_startpos op_endpos op_name e1 e2 =
 %token LET REC IN FUN MATCH WITH TYPE IF THEN ELSE OF VAL END NOT
 %token EQUALEQUAL IMPLIES
 %token LPAREN RPAREN LBRACE RBRACE COMMA BAR ARROW EQUAL TIMES COLON
-%token PLUS MINUS DIV
+%token PLUS MINUS DIV PLUSMINUS PLUSPLUS
 %token LT LE GT GE NEQ
 %token AND OR
 %token UNDERSCORE
@@ -160,6 +162,8 @@ type_param:
   | tv = TVAR          { tp_infer tv }
   | PLUS tv = TVAR     { tp_co tv }
   | MINUS tv = TVAR    { tp_contra tv }
+  | PLUSMINUS tv = TVAR { tp_bi tv }
+  | PLUSPLUS tv = TVAR { tp_strictly_co tv }
 
 (* Constructor declarations with optional leading BAR *)
 constructor_decls:

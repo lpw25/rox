@@ -21,3 +21,7 @@ val string_of_constructor
   -> args:Types.ty list
   -> result:Types.ty
   -> string
+
+(** String representation of a type declaration's header (parameters
+    with variance prefixes plus the type name). *)
+val string_of_type_decl : params:(Types.univar * Variance.t) list -> name:string -> string

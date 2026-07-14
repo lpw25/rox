@@ -34,6 +34,8 @@ let string_of_token = function
   | Parser.TIMES -> "TIMES"
   | Parser.PLUS -> "PLUS"
   | Parser.MINUS -> "MINUS"
+  | Parser.PLUSMINUS -> "PLUSMINUS"
+  | Parser.PLUSPLUS -> "PLUSPLUS"
   | Parser.DIV -> "DIV"
   | Parser.LT -> "LT"
   | Parser.LE -> "LE"
@@ -96,6 +98,9 @@ rule token = parse
   | "<>"               { NEQ }
   | "<="               { LE }
   | ">="               { GE }
+  | "+-"               { PLUSMINUS }
+  | "-+"               { PLUSMINUS }
+  | "++"               { PLUSPLUS }
 
   | '+'                { PLUS }
   | '-'                { MINUS }

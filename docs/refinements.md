@@ -116,11 +116,31 @@ type (+'a) list = Nil | Cons of 'a * 'a list
 type (-'a, +'b) fn = ...
 ```
 
-- `+` covariant, `-` contravariant, no prefix means "infer".
-- Inferred variance is computed by a fixpoint over the declaration
-  body; declared annotations override inferred variance (but must be
+- `++` strictly covariant, `+` covariant, `-` contravariant, `+-`
+  bivariant, no prefix means "infer".
+- Strict covariance is the stronger of two levels of covariance: the
+  parameter never occurs under an arrow's domain (a double negation is
+  merely covariant, not strictly so) nor inside a constructor argument
+  whose own parameter is not strictly covariant.
+- Inferred variance is computed in a single pass over the declaration
+  body (regular, strictly positive recursion means recursive
+  occurrences add nothing to a parameter's variance); declared
+  annotations override inferred variance (but must be
   sound with respect to the body — a declared `+` on a parameter that
   appears contravariantly in the body is a type error).
+- Recursive type declarations must be strictly positive: every recursive
+  occurrence of the type in its own body must sit at composed variance
+  "strictly covariant". Contravariant, invariant, or merely covariant
+  recursion such as `type t = C of (t -> int) -> int` — is
+  rejected. Non-strictly-positive recursion lets non-recursive functions
+  diverge, which the encoding of user-defined functions in the logic
+  cannot admit.
+- Recursion must also be regular: every recursive occurrence must apply
+  the type to exactly its declared parameters, in order. Nested
+  ("non-uniform") recursion such as
+  `type ('a, 'b) t = A of 'a * (('b, 'a) t)` is rejected; proof
+  assistants disagree on which such forms to admit (Coq and Agda accept
+  this one, Lean does not), so Rox stays on the conservative side.
 
 ## The Refinement Logic
 
@@ -570,13 +590,16 @@ for reduction purposes.
 
 ### Sorts and primitive symbols
 
-Source `int` is compiled into a dedicated uninterpreted sort:
+Source `int` is compiled into a dedicated uninterpreted sort, with a
+*model sort* `Real` (the SMT-LIB built-in) connected to it by a `model`
+projection:
 
 ```
-RInt                       -- the sort source `int` compiles to
+RInt                       -- source-side sort that `int` compiles to
+Real                       -- model sort for `int` (SMT-LIB built-in)
 Lit   : Int → RInt         -- injection of SMT-Int values
-value : RInt → Real        -- real-shadow projection
-inv   : Real → RInt        -- left inverse of value (encoding device)
+model : RInt → Real        -- model projection
+inv   : Real → RInt        -- left inverse of model (encoding device)
 add   : RInt × RInt → RInt
 sub   : RInt × RInt → RInt
 neg   : RInt → RInt
@@ -588,6 +611,10 @@ is what makes E-matching triggers reliable: triggers can pattern-match
 on `Lit(k)` and on `f(Lit(k))` shapes without depending on whether the
 solver's arithmetic preprocessing happens to preserve the structure.
 
+(The same `model` name is reused for the projection out of every
+source sort — see the [Algebraic Datatype Encoding](#algebraic-datatype-encoding)
+section. In SMT-LIB emission these are mangled to per-sort names.)
+
 ### Bounds
 
 Source `int` is a machine integer of fixed width. Let `MIN`, `MAX`
@@ -595,7 +622,7 @@ denote the bounds (e.g. `MIN = -2^63`, `MAX = 2^63 - 1` for signed
 64-bit). A single global axiom restricts every `RInt` value:
 
 ```
-∀x : RInt.  MIN ≤ value(x) ≤ MAX
+∀x : RInt.  MIN ≤ model(x) ≤ MAX
 ```
 
 This holds for variables, literals, and results of operations alike.
@@ -603,28 +630,28 @@ This holds for variables, literals, and results of operations alike.
 ### Consistency and injectivity axioms
 
 ```
-[Lit-consistency]  ∀k : Int. (MIN ≤ k ≤ MAX) ⇒ value(Lit(k)) = to_real(k)
+[Lit-consistency]  ∀k : Int. (MIN ≤ k ≤ MAX) ⇒ model(Lit(k)) = to_real(k)
 
-[value-injective]  ∀x : RInt. inv(value(x)) = x
-                   [trigger: value(x)]
+[model-injective]  ∀x : RInt. inv(model(x)) = x
+                   [trigger: model(x)]
 ```
 
 `Lit`-consistency relates `Lit` to the standard SMT-LIB integer
 embedding, guarded so it does not contradict the bound axiom under
 symbolic `k` (for E-matching of recursive function bodies).
 
-The `inv` axiom is a left-inverse formulation of `value` injectivity:
-if `value(x) = value(y)` then by congruence `inv(value(x)) =
-inv(value(y))`, hence `x = y`. This is preferred to the binary
-quantifier `∀x, y. value(x) = value(y) ⇒ x = y`, which has a
+The `inv` axiom is a left-inverse formulation of `model` injectivity:
+if `model(x) = model(y)` then by congruence `inv(model(x)) =
+inv(model(y))`, hence `x = y`. This is preferred to the binary
+quantifier `∀x, y. model(x) = model(y) ⇒ x = y`, which has a
 multi-pattern trigger and instantiates quadratically. `inv`'s
-behaviour on Reals outside the image of `value` is unconstrained.
+behaviour on Reals outside the image of `model` is unconstrained.
 
 **Crucially absent.** No axiom forces `RInt` to coincide with the
 image of `Lit`. There is no `∀x : RInt. ∃k : Int. x = Lit(k)`. That
 omission is what keeps the no-enumeration property: models exist in
-which `RInt` contains elements whose `value` is any real in
-`[MIN, MAX]`, including non-integer reals, so `2 ≤ value(x) ≤ 3`
+which `RInt` contains elements whose `model` is any real in
+`[MIN, MAX]`, including non-integer reals, so `2 ≤ model(x) ≤ 3`
 admits a counter-model where `x ≠ Lit(2)` and `x ≠ Lit(3)`.
 
 ### Conditional arithmetic axioms
@@ -633,19 +660,19 @@ Each arithmetic operation's value-equation is guarded by "the
 mathematical result is in range":
 
 ```
-∀x, y : RInt.  (MIN ≤ value(x) + value(y) ≤ MAX)
-              ⇒  value(add(x, y)) = value(x) + value(y)
+∀x, y : RInt.  (MIN ≤ model(x) + model(y) ≤ MAX)
+              ⇒  model(add(x, y)) = model(x) + model(y)
 
-∀x, y : RInt.  (MIN ≤ value(x) - value(y) ≤ MAX)
-              ⇒  value(sub(x, y)) = value(x) - value(y)
+∀x, y : RInt.  (MIN ≤ model(x) - model(y) ≤ MAX)
+              ⇒  model(sub(x, y)) = model(x) - model(y)
 
-∀x : RInt.     (MIN ≤ -value(x) ≤ MAX)
-              ⇒  value(neg(x)) = -value(x)
+∀x : RInt.     (MIN ≤ -model(x) ≤ MAX)
+              ⇒  model(neg(x)) = -model(x)
 ```
 
 When the guard holds, the operation behaves as ordinary integer
 arithmetic. When it fails (overflow), the equation does not fire and
-`value(add(x, y))` is unconstrained beyond the global bound. This
+`model(add(x, y))` is unconstrained beyond the global bound. This
 realises the "if it wraps, we know nothing" semantics: the encoding
 loses precision rather than asserting a falsehood.
 
@@ -670,10 +697,10 @@ For comparisons in refinement bodies (atomic refinement formulas):
 | Source | SMT |
 |---|---|
 | `a = b` | `a = b` (RInt equality — strong; gives pinning and E-matching) |
-| `a < b` | `value(a) + 1 ≤ value(b)` |
-| `a > b` | `value(a) ≥ value(b) + 1` |
-| `a ≤ b` | `value(a) ≤ value(b)` |
-| `a ≥ b` | `value(a) ≥ value(b)` |
+| `a < b` | `model(a) + 1 ≤ model(b)` |
+| `a > b` | `model(a) ≥ model(b) + 1` |
+| `a ≤ b` | `model(a) ≤ model(b)` |
+| `a ≥ b` | `model(a) ≥ model(b)` |
 
 The `+ 1` shifts for strict comparisons are real-valued (LRA), not
 machine-arithmetic; they cannot themselves overflow.
@@ -684,13 +711,13 @@ machine-arithmetic; they cannot themselves overflow.
 identifies them; any trigger of the form `f(Lit(k))` fires on `f(x)`
 with `k = 3`.
 
-**Reverse pinning.** If real-side reasoning derives `value(x) = 3`,
-and `Lit(3)` is in the E-graph, then `value(Lit(3)) = 3` (by
-`Lit`-consistency) and `value` injectivity gives `x = Lit(3)`. The
+**Reverse pinning.** If real-side reasoning derives `model(x) = 3`,
+and `Lit(3)` is in the E-graph, then `model(Lit(3)) = 3` (by
+`Lit`-consistency) and `model` injectivity gives `x = Lit(3)`. The
 trigger fires.
 
-**No enumeration.** `2 ≤ value(x) ∧ value(x) ≤ 3` does not derive
-`x = Lit(2) ∨ x = Lit(3)`, because `value` is not surjective onto
+**No enumeration.** `2 ≤ model(x) ∧ model(x) ≤ 3` does not derive
+`x = Lit(2) ∨ x = Lit(3)`, because `model` is not surjective onto
 `Lit(Int)` in any forced way.
 
 **E-matching selectivity.** Recursive-function axioms triggered on
@@ -704,10 +731,10 @@ recursive axioms terminate provided their own guards do.
 **Successor reasoning.** The strict-to-successor translation gives:
 
 - Off-by-one for symbolic bounds: `0 ≤ i ∧ i < n` becomes
-  `0 ≤ value(i) ∧ value(i) + 1 ≤ value(n)`.
+  `0 ≤ model(i) ∧ model(i) + 1 ≤ model(n)`.
 - "No integers between consecutive integers": `a < z ∧ z < a + 1`
   translates to a QF_LRA contradiction.
-- Transitive chaining: `a < b ∧ b < c` gives `value(a) + 2 ≤ value(c)`.
+- Transitive chaining: `a < b ∧ b < c` gives `model(a) + 2 ≤ model(c)`.
 
 It leaves the enumeration case-splits disabled: `2 ≤ v ∧ v ≤ 3`
 contains no strict comparison, so nothing derives `v = Lit(2) ∨ v =
@@ -721,7 +748,7 @@ Lit(3)`.
   the math equation when the math result actually fits in `[MIN, MAX]`
   — i.e. when the machine result agrees with the math result. Outside
   that range no equation is asserted, so nothing false is derivable.
-- **`value` injectivity is sound** as long as no axiom forces `RInt`
+- **`model` injectivity is sound** as long as no axiom forces `RInt`
   to coincide with `image(Lit)`.
 - **The strict-to-successor translation is sound** at integer
   arguments: source-level integers satisfy `a < b  ⇔  a + 1 ≤ b`, so
@@ -756,16 +783,367 @@ pass.
 ### VC implications
 
 Using arithmetic in a refinement produces an extra side condition: to
-learn `value(add(x, y)) = value(x) + value(y)`, the VC must discharge
-the no-overflow guard `MIN ≤ value(x) + value(y) ≤ MAX`. In practice:
+learn `model(add(x, y)) = model(x) + model(y)`, the VC must discharge
+the no-overflow guard `MIN ≤ model(x) + model(y) ≤ MAX`. In practice:
 
 - Refinements that already bound their variables discharge the guard
   automatically by LRA.
 - Refinements that don't leave arithmetic operations effectively
-  opaque — the user knows only `value(add(x, y)) ∈ [MIN, MAX]`, not
+  opaque — the user knows only `model(add(x, y)) ∈ [MIN, MAX]`, not
   its actual value, until they constrain the inputs.
 - "No overflow" certification of a function falls out as the
   conjunction of its arithmetic guards.
+
+## Algebraic Datatype Encoding
+
+The encoding of algebraic datatype values uses the same opaque-source /
+model split as the base-type encoding, but the model sort is an
+SMT-native datatype declared with `(declare-datatypes ...)`. The
+solver's datatype theory then provides constructor distinctness,
+constructor injectivity, and — crucially — *acyclicity* for free.
+Acyclicity is what lets us reject infinite-value equations like
+`x = 1 :: x` directly in the model layer, without relying on induction
+or unfolding any user-defined functions.
+
+### Guiding principle
+
+Source ADT values live in an opaque source-side sort `Rc`. The
+structural representation lives in a parallel SMT-native datatype
+`Sc`, declared so that the solver's datatype theory provides:
+
+- **Distinctness.** `sCᵢ(x̄) ≠ sCⱼ(ȳ)` for `i ≠ j`.
+- **Injectivity** (per constructor). `sCᵢ(x̄) = sCᵢ(ȳ) ⇒ x̄ = ȳ`.
+- **Acyclicity.** No `s : Sc` satisfies a chain `s = sCᵢ(… s …)`.
+
+A model projection `model : Rc → Sc` connects the two layers.
+
+Same-constructor injectivity is asserted directly at the *source*
+level via per-constructor injectivity axioms on each `RCᵢ`. This is
+strictly weaker than asserting `model` injectivity, which would be a
+cross-layer axiom and — combined with a "tight" head type whose
+model is surjectively hit on the source side — would entail the
+unwanted enumeration disjunction
+`∀v. v = RC₁(…) ∨ … ∨ v = RCₙ(…)`. The canonical witness is `unit
+list`: `Sunit_list` is exhausted by the inductive image of source
+constructors, and `model` injectivity would propagate that tightness
+back into `Runit_list`, leaving no room for non-standard elements.
+Source-level `RCᵢ` injectivity has no such cross-layer effect — it
+constrains only pairs of `RCᵢ`-headed source terms — so non-standard
+elements remain available, and the case-split is not entailed.
+
+The model projection is therefore deliberately *not* injective.
+Distinct source-side `Rc` elements may share the same `Sc` model.
+The model layer is for catching cyclicity and constructor
+contradictions; same-constructor argument equality is recovered at
+the source layer.
+
+### Monomorphization
+
+For now, every monomorphic instantiation of an ADT in the program
+gets its own SMT declarations: a fresh `Rc`, a fresh `Sc`, and fresh
+`RCᵢ` symbols. Polymorphic source declarations are unrolled at use
+sites.
+
+**Open question.** SMT-LIB's parametric `(declare-datatypes ((c n)) …)`
+is a possible alternative if monomorphization-driven duplication
+becomes a concrete pain point. Revisit once we have non-trivial
+polymorphic refinement examples.
+
+### Sorts and primitive symbols
+
+For an ADT `(τ̄) c` (per monomorphic instantiation) with constructors
+`Cᵢ of τ̄ᵢ`:
+
+```
+Rc                           -- opaque source-side sort
+Sc                           -- model SMT datatype, declared with
+                                (declare-datatypes …) and one constructor
+                                sCᵢ : model(τ̄ᵢ) → Sc
+                                per source constructor Cᵢ
+
+RCᵢ : τ̄ᵢ → Rc                -- one source-side constructor symbol per
+                                source Cᵢ (uninterpreted, like Lit for int)
+
+model : Rc → Sc              -- model projection
+```
+
+Each argument type τ in `τ̄ᵢ` carries its own model sort and
+projection: `model(int) = Real`; `model(c′) = Sc′` for an ADT `c′`;
+type variables are monomorphized away at the use site.
+
+### Axioms
+
+For each source constructor `Cᵢ`:
+
+```
+[RCᵢ-consistency]
+  ∀ x̄ᵢ.  model(RCᵢ(x̄ᵢ)) = sCᵢ(model(x̄ᵢ))
+
+[RCᵢ-injective]
+  ∀ x̄ᵢ, ȳᵢ.  RCᵢ(x̄ᵢ) = RCᵢ(ȳᵢ)  ⇒  x̄ᵢ = ȳᵢ
+```
+
+`RCᵢ`-consistency lifts source constructor terms into the model
+datatype (with `model(x̄ᵢ)` denoting per-component model projection,
+each component projected by the model function for its own type).
+`RCᵢ`-injective gives same-constructor argument equality directly at
+the source level, at every argument type, without going through
+`model`.
+
+These are the only axioms tying source constructors to the SMT
+datatype and to each other. There is no `model` inverse, no
+surjectivity claim, no enumeration axiom.
+
+**Crucially absent.** No `∀v : Rc. ∃ ī, x̄. v = RCᵢ(x̄)`. The opaque
+source sort `Rc` is not forced to coincide with the image of the
+source constructors. An unconstrained `x : Rc` therefore does not
+trigger an eager case-split over constructor shapes. Note that this
+remains *true* even with `RCᵢ`-injective in scope: per-constructor
+injectivity is a property of the `RCᵢ` functions and constrains only
+pairs of `RCᵢ`-headed terms; it does not force every `Rc` element to
+be `RCᵢ`-headed. (This is the substantive difference from a `model`-
+injectivity axiom, which would be cross-layer and *would* force
+the disjunction at "tight" head types like `unit`.)
+
+(The model side `Sc` is, by SMT datatype theory, fully covered by its
+constructors — every `Sc` element *is* some `sCᵢ(…)`. The solver
+case-splits on this lazily, only when an obligation actually requires
+it. The asymmetry between `Rc` and `Sc` is intentional: the source
+side stays opaque so an unmotivated `x : Rc` doesn't drive the solver
+into work.)
+
+### Encoding of source operators
+
+| Source                                | SMT |
+|---|---|
+| constructor application `Cᵢ x̄`        | `RCᵢ(x̄)` (with `RCᵢ`-consistency available) |
+| variable `x : c`                      | fresh `x : Rc` |
+| pattern equation `x = Cᵢ ȳ` from a match branch | path condition `x = RCᵢ(ȳ)` added to `Γ` |
+| user-defined `f x` over `c`           | `f(x) : <result sort>`, with axioms encoding `f`'s body (see open question on UDF encoding) |
+
+We do not introduce raw selectors / discriminators on the `Rc` side.
+Pattern matching produces source-level equations as path conditions
+(e.g. `xs = RCons(h, t)` when entering the cons branch). Component
+access is mediated by these equations: pattern variables `h`, `t` are
+fresh source-side variables of the appropriate type, related to the
+scrutinee via the path-condition equation. The model side picks up
+the corresponding `sCᵢ`-equation through `RCᵢ`-consistency
+automatically; no explicit lifting is required at VC-emission time.
+
+### Properties
+
+**Cyclicity contradiction.** A source equation `x = RCons(Lit(1), x)`
+gives, via `RCons`-consistency, `model(x) = sCons(model(Lit(1)),
+model(x))`. SMT datatype acyclicity rules out any `s : Sc` with
+`s = sCons(_, s)`. The solver derives `False` immediately — no UDF
+unfolding required. Functions like `List.rev x` or `length x` never
+get a chance to loop, because the surrounding context is already
+inconsistent.
+
+**Constructor distinctness.** `RNil = RCons(h, t)` projects via the
+consistency axioms to `sNil = sCons(model(h), model(t))`, contradicting
+SMT datatype distinctness. Pattern matches that exclude impossible
+constructors get this for free.
+
+**Same-constructor injectivity.** `RCᵢ(x̄) = RCᵢ(ȳ)` directly entails
+`x̄ = ȳ` componentwise via the `RCᵢ`-injective axiom — at every
+argument type, regardless of whether the argument's own `model` is
+injective. Pattern-match path conditions like `xs = RCons(h, t)` and
+`xs = RCons(h', t')` therefore propagate `h = h'` and `t = t'`
+through the E-graph, identifying UDF call sites that would otherwise
+remain distinct.
+
+**No enumeration on opaque values.** An `x : Rc` with no further
+constraints does not force a case-split. The solver treats `x` and
+`model(x)` as arbitrary; case-splits inside the datatype theory fire
+only when obligations actually require them.
+
+**E-matching for UDFs.** A recursive UDF over an ADT (illustratively,
+`length`) gets axioms triggered on `length(RCᵢ(…))` patterns:
+
+```
+[length-RNil]   length(RNil) = Lit(0)
+                                                      [trigger: length(RNil)]
+[length-RCons]  ∀h, t.  length(RCons(h, t)) = add(Lit(1), length(t))
+                                                      [trigger: length(RCons(h, t))]
+```
+
+These fire only when the constructor structure is in the E-graph at
+the call site. Acyclicity bounds the unfolding chain on finite source
+values (each step strips one constructor). On cyclic equations, the
+contradiction strikes before unfolding fires at all.
+
+(The full encoding of recursive UDFs into the logic remains an open
+question — see the open questions in the [Structural
+Subtyping](#structural-subtyping-skeleton) section. The illustration
+above shows how the ADT encoding is designed to support trigger-based
+unfolding.)
+
+### Soundness
+
+- **Acyclicity in SMT datatypes is sound for Rox** because Rox is a
+  strict language: infinite source values cannot be constructed, so
+  treating cyclic constructor equations as `False` is consistent with
+  the operational semantics.
+- **Constructor distinctness** is a sound consequence of the
+  consistency axioms plus SMT datatype distinctness on `Sc`,
+  transferred from `Sc` to `Rc` by congruence on `model`.
+- **`RCᵢ`-injective is sound.** Source-level constructors are
+  injective in the operational semantics (each application produces
+  a distinct value when its arguments differ), so asserting this is
+  consistent with any well-formed model.
+- **Lack of `model` injectivity is sound** — removing an axiom
+  weakens the theory; nothing new is derivable, in particular no
+  falsehoods. Crucially, `model` injectivity *cannot* be added safely
+  in general: at "tight" head types whose model sort is exhausted
+  by the source-side image (the cleanest example is `unit`), it
+  entails the enumeration disjunction `∀v. v = RC₁(…) ∨ … ∨ v =
+  RCₙ(…)`, which is exactly the case-split this encoding is
+  designed to avoid.
+- **Refined or dependent-product constructor payloads** are
+  orthogonal to the structural encoding above. The refinement
+  obligations on a payload are discharged at the constructor's
+  application site (and become hypotheses at its destruction site)
+  by the ordinary subtyping/VC machinery; the structural part of
+  the encoding is unaffected.
+
+## Function Type Encoding
+
+Function types are observed via their eliminator (application), not
+generated by enumerable constructors. The case-split worry that drove
+the ADT encoding (avoiding `∀v. v = RC₁(…) ∨ … ∨ v = RCₙ(…)`) does
+not arise for function types, because there is no analogous
+enumeration: function values aren't built from a finite set of
+constructors. The encoding can therefore be more straightforward —
+we just need an `apply` eliminator and a defunctionalisation step
+for higher-order use.
+
+### Guiding principle
+
+Each function value at the SMT level is a *closure tag*, possibly
+parameterised by captured variables. The only operation we expose is
+`apply`. There is no extensionality (no `∀ x. apply(f, x) = apply(g, x)
+⇒ f = g`) and no enumeration over closures.
+
+The model layer collapses for function types: `model(τ → σ)` is just
+`R(τ→σ)` itself, and the model projection is the identity. Function
+values have no acyclicity property to detect, no real-line ordering,
+and no inductive shape — the source sort already carries everything
+we need. When a function-typed argument appears in another type's
+model (e.g. as a field in `((τ → σ) list)`'s `sCons` constructor),
+its head argument sort is just `R(τ→σ)`.
+
+### Monomorphization
+
+As with ADTs, we monomorphize: each instantiation of an arrow type
+in the program gets its own SMT declarations.
+
+### Sorts and primitive symbols
+
+Per monomorphic arrow type `(x : τ) → σ`:
+
+```
+R(τ→σ)                            -- opaque source-side sort
+apply : R(τ→σ) × Rτ → Rσ           -- the eliminator
+```
+
+Per λ-expression that may end up in a refinement (with free
+variables `ȳ : τ̄`):
+
+```
+clos_k : τ̄ → R(τ→σ)                -- one constant per surface λ,
+                                      parameterised by capture
+```
+
+`τ̄` is the capture environment encoded at source sorts (`Rτᵢ` for
+each captured variable's type). When the λ has no free variables,
+`clos_k` is a 0-ary constant.
+
+### Axioms
+
+For each closure tag `clos_k` defunctionalising `λx. e`:
+
+```
+[clos_k-apply]
+  ∀ ȳ, x.  apply(clos_k(ȳ), x) = E(e)[ȳ, x]
+                                        [trigger: apply(clos_k(ȳ), x)]
+```
+
+where `E(e)` is the SMT encoding of the body with `ȳ`, `x` free.
+
+This is the only axiom per closure. No extensionality, no
+enumeration, and no axiom relating distinct closure tags to each
+other — closures with different tags are model-dependent (the
+solver will not prove them equal *or* unequal unless other
+information forces it).
+
+### Encoding of source operators
+
+| Source                                          | SMT |
+|---|---|
+| λ-expression `λx. e` (capturing `ȳ`)            | `clos_k(ȳ)` (with `clos_k`-apply available) |
+| variable `f : τ → σ`                            | fresh `f : R(τ→σ)` |
+| application `e₁ e₂` where `e₁ : τ → σ`          | `apply(E(e₁), E(e₂))` |
+| top-level `val f x = e`                         | encoded as a closure: a fresh `clos_k` for the λ-form of the definition (see open question below) |
+
+Surface refinement bodies use ordinary application syntax (`f x`,
+`f x = 0`, etc.). The rewrite to `apply(f, …)` happens during
+encoding, not at the surface level — the user does not write
+`apply` directly.
+
+### Properties
+
+**No case split on function values.** There is no axiom of the form
+`∀f. ∃ k, ȳ. f = clos_k(ȳ)`, and no force in the encoding that would
+introduce one. An opaque `f : R(τ→σ)` (e.g. a parameter) is treated
+as an arbitrary function value; the solver does not enumerate
+possible closures. This holds without any of the cross-layer
+machinery that ADTs needed to be careful about.
+
+**Opaque vs. known function values.** When `f = clos_k(ȳ)` is in the
+E-graph, the closure axiom fires on `apply(f, x)` and the body
+unfolds. When `f` is opaque, `apply(f, x)` stays opaque and no
+unfolding fires. UDFs with function-typed arguments naturally use
+`apply` in their axioms, so the same opaque-vs-known dispatch
+applies through the layers — `map(f, xs)` unfolds along `xs`'s
+constructor structure regardless, but the per-element
+`apply(f, h)` only unfolds when `f` is a known closure.
+
+**Currying.** `R(τ → (σ → ρ))` is a separate sort from
+`R((τ × σ) → ρ)`. A multi-argument lambda `λx y. e` defunctionalises
+to a pair of closures: an outer `clos_outer_k` whose application
+returns the inner closure, and an inner `clos_inner_k` whose
+application returns the body's value. Partial application produces
+the inner closure with the first argument baked into its capture.
+
+**Function equality.** Source equality `f = g` at type `R(τ→σ)` is
+just sort equality. Two closures with the same tag and the same
+captures are equal by congruence on `clos_k`; otherwise the solver
+draws no conclusion. We deliberately do not assert extensional
+equality, which would reintroduce a hard quantifier with multi-
+pattern triggers.
+
+### Soundness
+
+- **The closure axiom is sound** — it is the syntactic definition of
+  the λ-body, lifted into the logic.
+- **Lack of extensionality is sound** — removing an axiom weakens
+  the theory; nothing new is derivable.
+- **Lack of enumeration is sound** — functions have no source-level
+  constructors, so there is nothing to enumerate; the analogous
+  worry from the ADT encoding does not arise here.
+- **Refinements on function arguments and results** are orthogonal
+  to the apply machinery; refinement obligations are discharged at
+  application sites (becoming hypotheses inside closure bodies) by
+  the ordinary subtyping/VC machinery.
+
+### Open questions
+
+- **Stratification of closure tags.** Tags must be deterministic
+  across the program (so that two surface occurrences of the same λ
+  get the same tag) and locally unique (so that unrelated λs do not
+  collide). A name based on lexical position should suffice; pin
+  down in implementation.
 
 ## SMT Backend
 

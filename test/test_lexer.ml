@@ -149,6 +149,22 @@ let%expect_test "logical operators" =
     EOF |}]
 ;;
 
+let%expect_test "bivariance markers" =
+  tokenize_and_show "+- -+";
+  [%expect {|
+    PLUSMINUS
+    PLUSMINUS
+    EOF |}]
+;;
+
+let%expect_test "strict covariance marker" =
+  tokenize_and_show "++ +";
+  [%expect {|
+    PLUSPLUS
+    PLUS
+    EOF |}]
+;;
+
 (* Test delimiters *)
 let%expect_test "delimiters" =
   tokenize_and_show "( ) { } , | -> * : == ==>";

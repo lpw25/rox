@@ -76,6 +76,7 @@ val _ = fun o ->
   [%expect
     {|
     Type-checking succeeded
+    type ++'a option
     None : 'a option
     Some : 'a -> 'a option
     _ : 'a option -> int |}]
@@ -154,6 +155,7 @@ val _ = fun (x : (int option) option) ->
   [%expect
     {|
     Type-checking succeeded
+    type ++'a option
     None : 'a option
     Some : 'a -> 'a option
     _ : int option option -> int |}]
